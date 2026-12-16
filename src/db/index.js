@@ -7,5 +7,6 @@ export {
   petsRepo,
   qrCodesRepo,
   emergencyContactsRepo,
-  scanLogsRepo
+  scanLogsRepo,
+  sessionsRepo
 } from './repositories.js';

@@ -40,7 +40,7 @@ describe('PatiNet FAZ 3 - Veritabanı ve Backend Mimarisi', () => {
         .all()
         .map((r) => r.name)
         .sort();
-      assert.deepEqual(tables, ['emergency_contacts', 'pets', 'qr_codes', 'scan_logs', 'users']);
+      assert.deepEqual(tables, ['emergency_contacts', 'pets', 'qr_codes', 'scan_logs', 'sessions', 'users']);
 
       const indexes = db
         .prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'idx_%'")
@@ -51,7 +51,9 @@ describe('PatiNet FAZ 3 - Veritabanı ve Backend Mimarisi', () => {
         'idx_emergency_contacts_pet_id',
         'idx_pets_user_id',
         'idx_qr_codes_token',
-        'idx_scan_logs_pet_scanned'
+        'idx_scan_logs_pet_scanned',
+        'idx_sessions_expires_at',
+        'idx_sessions_user_id'
       ]);
 
       db.close();

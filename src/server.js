@@ -12,7 +12,7 @@ try {
 }
 
 const db = initializeDatabase(config.dbPath);
-const server = http.createServer(createApp(config));
+const server = http.createServer(createApp(config, { db }));
 
 server.listen(config.port, () => {
   console.log(`[PatiNet] Sunucu ${config.baseUrl} (port ${config.port}, ${config.nodeEnv}) üzerinde çalışıyor.`);

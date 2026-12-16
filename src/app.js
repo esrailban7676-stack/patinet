@@ -1,15 +1,47 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { applySecurityHeaders } from './middleware/security.js';
+import { createRateLimiter } from './middleware/rateLimit.js';
 import { handleHealthCheck } from './routes/health.js';
+import { handleAuthAndProfileRoutes } from './routes/auth.js';
+import { HttpBodyError, sendJson } from './utils/http.js';
 
-function sendJson(res, statusCode, data) {
-  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
-  res.end(JSON.stringify(data));
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PUBLIC_DIR = path.join(__dirname, 'public');
+
+const STATIC_FILES = new Map([
+  ['/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
+  ['/auth.js', { file: 'auth.js', contentType: 'application/javascript; charset=utf-8' }]
+]);
+
+async function tryServeStatic(req, res, pathname) {
+  if (req.method !== 'GET') {
+    return false;
+  }
+  const asset = STATIC_FILES.get(pathname);
+  if (!asset) {
+    return false;
+  }
+  const content = await fs.readFile(path.join(PUBLIC_DIR, asset.file), 'utf8');
+  res.writeHead(200, { 'Content-Type': asset.contentType });
+  res.end(content);
+  return true;
 }
 
 /**
  * Çekirdek HTTP istek yönlendiricisini ve hata yönetimini oluşturur.
  */
-export function createApp(config) {
+export function createApp(config, options = {}) {
+  const db = options.db || null;
+  const authRateLimiter =
+    options.authRateLimiter ||
+    createRateLimiter({
+      windowMs: 15 * 60 * 1000,
+      maxAttempts: 10,
+      message: 'Çok fazla giriş veya kayıt denemesi yaptınız. Lütfen biraz bekleyip tekrar deneyin.'
+    });
+
   return async function appHandler(req, res) {
     applySecurityHeaders(res);
 
@@ -25,10 +57,25 @@ export function createApp(config) {
         throw new Error('Test amaçlı dahili sunucu hatası');
       }
 
+      if (await tryServeStatic(req, res, url.pathname)) {
+        return;
+      }
+
+      if (db && (await handleAuthAndProfileRoutes(req, res, url, { db, config, authRateLimiter }))) {
+        return;
+      }
+
       sendJson(res, 404, {
         error: 'İstenen sayfa veya kaynak bulunamadı.'
       });
     } catch (err) {
+      if (err instanceof HttpBodyError) {
+        if (!res.headersSent) {
+          sendJson(res, err.statusCode, { error: err.message });
+        }
+        return;
+      }
+
       if (config.nodeEnv !== 'production') {
         console.error('[PatiNet] İstek hatası:', err);
       } else {

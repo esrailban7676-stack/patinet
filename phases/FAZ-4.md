@@ -22,13 +22,13 @@ Kullanıcıların güvenli şekilde kayıt olmasını, giriş/çıkış yapması
 - Mobil uyumlu giriş, kayıt ve hesap profili sayfalarını oluşturmak
 
 ## 5. TODO Listesi
-- [ ] Şifre hashleme ve zaman-sabitli doğrulama (`timingSafeEqual`) yardımcılarını yaz
-- [ ] Kayıt uç noktasını ve e-posta/şifre doğrulamasını uygula
-- [ ] Giriş ve çıkış uç noktalarını güvenli oturum çereziyle uygula
-- [ ] Kimlik doğrulama (`requireAuth`) ve sahiplik (`requirePetOwner`) middleware'lerini yaz
-- [ ] Giriş/kayıt uç noktalarına hız sınırlama (rate limit) ekle
-- [ ] Kullanıcı profili görüntüleme ve iletişim bilgisi güncelleme sayfasını yap
-- [ ] Yetkilendirme ve IDOR engelleme testlerini yaz
+- [x] Şifre hashleme ve zaman-sabitli doğrulama (`timingSafeEqual`) yardımcılarını yaz
+- [x] Kayıt uç noktasını ve e-posta/şifre doğrulamasını uygula
+- [x] Giriş ve çıkış uç noktalarını güvenli oturum çereziyle uygula
+- [x] Kimlik doğrulama (`requireAuth`) ve sahiplik (`requirePetOwner`) middleware'lerini yaz
+- [x] Giriş/kayıt uç noktalarına hız sınırlama (rate limit) ekle
+- [x] Kullanıcı profili görüntüleme ve iletişim bilgisi güncelleme sayfasını yap
+- [x] Yetkilendirme ve IDOR engelleme testlerini yaz
 
 ## 6. Tamamlanma Kriterleri
 - Giriş yapmamış kullanıcılar yönetim paneline erişememelidir.

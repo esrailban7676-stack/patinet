@@ -58,6 +58,23 @@ export const usersRepo = {
     return db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail) || null;
   },
 
+  updateProfile(db, id, { fullName, phone = null }) {
+    const userId = requirePositiveId(id, 'id');
+    const cleanName = requireNonEmptyString(fullName, 'fullName');
+    const stmt = db.prepare(`
+      UPDATE users
+      SET full_name = ?,
+          phone = ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `);
+    const result = stmt.run(cleanName, optionalString(phone), userId);
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findById(db, userId);
+  },
+
   deleteById(db, id) {
     const userId = requirePositiveId(id, 'id');
     const result = db.prepare('DELETE FROM users WHERE id = ?').run(userId);
@@ -266,5 +283,54 @@ export const scanLogsRepo = {
     return db
       .prepare('SELECT * FROM scan_logs WHERE pet_id = ? ORDER BY scanned_at DESC, id DESC')
       .all(cleanPetId);
+  }
+};
+
+/**
+ * Oturum veritabanı işlemleri.
+ */
+export const sessionsRepo = {
+  create(db, { id, userId, csrfToken, expiresAt }) {
+    const cleanId = requireNonEmptyString(id, 'id');
+    const cleanUserId = requirePositiveId(userId, 'userId');
+    const cleanCsrf = requireNonEmptyString(csrfToken, 'csrfToken');
+    const cleanExpiresAt = requireNonEmptyString(expiresAt, 'expiresAt');
+
+    db.prepare(`
+      INSERT INTO sessions (id, user_id, csrf_token, expires_at)
+      VALUES (?, ?, ?, ?)
+    `).run(cleanId, cleanUserId, cleanCsrf, cleanExpiresAt);
+
+    return this.findValidById(db, cleanId);
+  },
+
+  findValidById(db, id) {
+    if (typeof id !== 'string' || id.trim() === '') {
+      return null;
+    }
+    return (
+      db
+        .prepare("SELECT * FROM sessions WHERE id = ? AND expires_at > datetime('now')")
+        .get(id.trim()) || null
+    );
+  },
+
+  deleteById(db, id) {
+    if (typeof id !== 'string' || id.trim() === '') {
+      return false;
+    }
+    const result = db.prepare('DELETE FROM sessions WHERE id = ?').run(id.trim());
+    return result.changes > 0;
+  },
+
+  deleteByUserId(db, userId) {
+    const cleanUserId = requirePositiveId(userId, 'userId');
+    const result = db.prepare('DELETE FROM sessions WHERE user_id = ?').run(cleanUserId);
+    return result.changes;
+  },
+
+  deleteExpired(db) {
+    const result = db.prepare("DELETE FROM sessions WHERE expires_at <= datetime('now')").run();
+    return result.changes;
   }
 };
