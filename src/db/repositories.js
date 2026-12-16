@@ -1,0 +1,270 @@
+const VALID_PET_STATUSES = new Set(['safe', 'lost']);
+const VALID_CONTACT_TYPES = new Set(['emergency', 'vet']);
+
+function requireNonEmptyString(value, fieldName) {
+  if (typeof value !== 'string' || value.trim() === '') {
+    throw new Error(`Geçersiz alan: ${fieldName} boş olamaz.`);
+  }
+  return value.trim();
+}
+
+function optionalString(value) {
+  if (value === undefined || value === null) {
+    return null;
+  }
+  const trimmed = String(value).trim();
+  return trimmed === '' ? null : trimmed;
+}
+
+function requirePositiveId(value, fieldName) {
+  const num = Number(value);
+  if (!Number.isInteger(num) || num <= 0) {
+    throw new Error(`Geçersiz alan: ${fieldName} pozitif bir tam sayı olmalıdır.`);
+  }
+  return num;
+}
+
+function toFlag(value, defaultValue = 1) {
+  if (value === undefined || value === null) {
+    return defaultValue;
+  }
+  return value ? 1 : 0;
+}
+
+/**
+ * Kullanıcı veritabanı işlemleri (tüm sorgular parametrelidir).
+ */
+export const usersRepo = {
+  create(db, { email, passwordHash, fullName, phone = null }) {
+    const cleanEmail = requireNonEmptyString(email, 'email').toLowerCase();
+    const cleanHash = requireNonEmptyString(passwordHash, 'passwordHash');
+    const cleanName = requireNonEmptyString(fullName, 'fullName');
+
+    const stmt = db.prepare(`
+      INSERT INTO users (email, password_hash, full_name, phone)
+      VALUES (?, ?, ?, ?)
+    `);
+    const result = stmt.run(cleanEmail, cleanHash, cleanName, optionalString(phone));
+    return this.findById(db, Number(result.lastInsertRowid));
+  },
+
+  findById(db, id) {
+    const userId = requirePositiveId(id, 'id');
+    return db.prepare('SELECT * FROM users WHERE id = ?').get(userId) || null;
+  },
+
+  findByEmail(db, email) {
+    const cleanEmail = requireNonEmptyString(email, 'email').toLowerCase();
+    return db.prepare('SELECT * FROM users WHERE email = ?').get(cleanEmail) || null;
+  },
+
+  deleteById(db, id) {
+    const userId = requirePositiveId(id, 'id');
+    const result = db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+    return result.changes > 0;
+  }
+};
+
+/**
+ * Hayvan profili veritabanı işlemleri.
+ */
+export const petsRepo = {
+  create(
+    db,
+    {
+      userId,
+      name,
+      species,
+      breed = null,
+      ageText = null,
+      description = null,
+      photoPath = null,
+      status = 'safe',
+      showOwnerPhone = 1
+    }
+  ) {
+    const cleanUserId = requirePositiveId(userId, 'userId');
+    const cleanName = requireNonEmptyString(name, 'name');
+    const cleanSpecies = requireNonEmptyString(species, 'species');
+    if (!VALID_PET_STATUSES.has(status)) {
+      throw new Error("Geçersiz alan: status yalnızca 'safe' veya 'lost' olabilir.");
+    }
+
+    const stmt = db.prepare(`
+      INSERT INTO pets (
+        user_id, name, species, breed, age_text, description, photo_path, status, show_owner_phone
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const result = stmt.run(
+      cleanUserId,
+      cleanName,
+      cleanSpecies,
+      optionalString(breed),
+      optionalString(ageText),
+      optionalString(description),
+      optionalString(photoPath),
+      status,
+      toFlag(showOwnerPhone, 1)
+    );
+    return this.findById(db, Number(result.lastInsertRowid));
+  },
+
+  findById(db, id) {
+    const petId = requirePositiveId(id, 'id');
+    return db.prepare('SELECT * FROM pets WHERE id = ?').get(petId) || null;
+  },
+
+  listByUserId(db, userId) {
+    const cleanUserId = requirePositiveId(userId, 'userId');
+    return db.prepare('SELECT * FROM pets WHERE user_id = ? ORDER BY created_at DESC, id DESC').all(cleanUserId);
+  },
+
+  updateStatus(db, id, { status, lostNote = null }) {
+    const petId = requirePositiveId(id, 'id');
+    if (!VALID_PET_STATUSES.has(status)) {
+      throw new Error("Geçersiz alan: status yalnızca 'safe' veya 'lost' olabilir.");
+    }
+
+    const stmt = db.prepare(`
+      UPDATE pets
+      SET status = ?,
+          lost_since = CASE WHEN ? = 'lost' THEN CURRENT_TIMESTAMP ELSE NULL END,
+          lost_note = CASE WHEN ? = 'lost' THEN ? ELSE NULL END,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `);
+    const result = stmt.run(status, status, status, optionalString(lostNote), petId);
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findById(db, petId);
+  },
+
+  deleteById(db, id) {
+    const petId = requirePositiveId(id, 'id');
+    const result = db.prepare('DELETE FROM pets WHERE id = ?').run(petId);
+    return result.changes > 0;
+  }
+};
+
+/**
+ * QR kod veritabanı işlemleri.
+ */
+export const qrCodesRepo = {
+  create(db, { petId, qrToken, isActive = 1 }) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const cleanToken = requireNonEmptyString(qrToken, 'qrToken');
+
+    const stmt = db.prepare(`
+      INSERT INTO qr_codes (pet_id, qr_token, is_active)
+      VALUES (?, ?, ?)
+    `);
+    const result = stmt.run(cleanPetId, cleanToken, toFlag(isActive, 1));
+    return this.findById(db, Number(result.lastInsertRowid));
+  },
+
+  findById(db, id) {
+    const qrId = requirePositiveId(id, 'id');
+    return db.prepare('SELECT * FROM qr_codes WHERE id = ?').get(qrId) || null;
+  },
+
+  findByToken(db, qrToken) {
+    const cleanToken = requireNonEmptyString(qrToken, 'qrToken');
+    return db.prepare('SELECT * FROM qr_codes WHERE qr_token = ?').get(cleanToken) || null;
+  },
+
+  findByPetId(db, petId) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    return db.prepare('SELECT * FROM qr_codes WHERE pet_id = ?').get(cleanPetId) || null;
+  }
+};
+
+/**
+ * Acil durum ve veteriner kişisi veritabanı işlemleri.
+ */
+export const emergencyContactsRepo = {
+  create(db, { petId, contactType, name, phone, clinicOrNote = null, isPublicOnQr = 1 }) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    if (!VALID_CONTACT_TYPES.has(contactType)) {
+      throw new Error("Geçersiz alan: contactType yalnızca 'emergency' veya 'vet' olabilir.");
+    }
+    const cleanName = requireNonEmptyString(name, 'name');
+    const cleanPhone = requireNonEmptyString(phone, 'phone');
+
+    const stmt = db.prepare(`
+      INSERT INTO emergency_contacts (pet_id, contact_type, name, phone, clinic_or_note, is_public_on_qr)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    const result = stmt.run(
+      cleanPetId,
+      contactType,
+      cleanName,
+      cleanPhone,
+      optionalString(clinicOrNote),
+      toFlag(isPublicOnQr, 1)
+    );
+    return this.findById(db, Number(result.lastInsertRowid));
+  },
+
+  findById(db, id) {
+    const contactId = requirePositiveId(id, 'id');
+    return db.prepare('SELECT * FROM emergency_contacts WHERE id = ?').get(contactId) || null;
+  },
+
+  listByPetId(db, petId) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    return db
+      .prepare('SELECT * FROM emergency_contacts WHERE pet_id = ? ORDER BY id ASC')
+      .all(cleanPetId);
+  }
+};
+
+/**
+ * QR tarama ve konum kayıtları veritabanı işlemleri.
+ */
+export const scanLogsRepo = {
+  create(
+    db,
+    {
+      petId,
+      qrCodeId,
+      locationShared = 0,
+      latitude = null,
+      longitude = null,
+      accuracyMeters = null,
+      finderNote = null
+    }
+  ) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const cleanQrId = requirePositiveId(qrCodeId, 'qrCodeId');
+    const sharedFlag = toFlag(locationShared, 0);
+
+    const stmt = db.prepare(`
+      INSERT INTO scan_logs (
+        pet_id, qr_code_id, location_shared, latitude, longitude, accuracy_meters, finder_note
+      ) VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+    const result = stmt.run(
+      cleanPetId,
+      cleanQrId,
+      sharedFlag,
+      sharedFlag ? latitude : null,
+      sharedFlag ? longitude : null,
+      sharedFlag ? accuracyMeters : null,
+      optionalString(finderNote)
+    );
+    return this.findById(db, Number(result.lastInsertRowid));
+  },
+
+  findById(db, id) {
+    const logId = requirePositiveId(id, 'id');
+    return db.prepare('SELECT * FROM scan_logs WHERE id = ?').get(logId) || null;
+  },
+
+  listByPetId(db, petId) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    return db
+      .prepare('SELECT * FROM scan_logs WHERE pet_id = ? ORDER BY scanned_at DESC, id DESC')
+      .all(cleanPetId);
+  }
+};

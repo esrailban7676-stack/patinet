@@ -22,13 +22,13 @@ SQLite veritabanı katmanını, tabloları, ilişkileri, indeksleri, giriş doğ
 - SQLite dosya yedekleme betiğini hazırlamak
 
 ## 5. TODO Listesi
-- [ ] SQLite sürücüsünü seç/kur ve `TECH_STACK.md` sürüm bilgisini güncelle
-- [ ] Veritabanı bağlantı modülünü yaz (`foreign_keys = ON`, WAL modu)
-- [ ] `users`, `pets`, `qr_codes`, `emergency_contacts`, `scan_logs` tablolarını ve indeksleri oluştur
-- [ ] Şema başlatma (init/migrate) betiğini idempotent olacak şekilde yaz
-- [ ] `LOCATION_RETENTION_DAYS` ve `SCAN_LOG_RETENTION_DAYS` için temizleme fonksiyonu yaz
-- [ ] Veritabanı yedekleme betiğini oluştur ve test et
-- [ ] CRUD ve yabancı anahtar kısıtları için birim testleri yaz
+- [x] SQLite sürücüsünü seç/kur ve `TECH_STACK.md` sürüm bilgisini güncelle
+- [x] Veritabanı bağlantı modülünü yaz (`foreign_keys = ON`, WAL modu)
+- [x] `users`, `pets`, `qr_codes`, `emergency_contacts`, `scan_logs` tablolarını ve indeksleri oluştur
+- [x] Şema başlatma (init/migrate) betiğini idempotent olacak şekilde yaz
+- [x] `LOCATION_RETENTION_DAYS` ve `SCAN_LOG_RETENTION_DAYS` için temizleme fonksiyonu yaz
+- [x] Veritabanı yedekleme betiğini oluştur ve test et
+- [x] CRUD ve yabancı anahtar kısıtları için birim testleri yaz
 
 ## 6. Tamamlanma Kriterleri
 - Uygulama sıfırdan başlatıldığında tüm tablolar ve indeksler otomatik oluşmalıdır.

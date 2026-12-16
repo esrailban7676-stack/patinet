@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { loadConfig } from './config/env.js';
 import { createApp } from './app.js';
+import { initializeDatabase } from './db/index.js';
 
 let config;
 try {
@@ -10,6 +11,7 @@ try {
   process.exit(1);
 }
 
+const db = initializeDatabase(config.dbPath);
 const server = http.createServer(createApp(config));
 
 server.listen(config.port, () => {
@@ -19,6 +21,11 @@ server.listen(config.port, () => {
 function shutdown(signal) {
   console.log(`[PatiNet] ${signal} sinyali alındı, sunucu kapatılıyor...`);
   server.close((err) => {
+    try {
+      db.close();
+    } catch {
+      // Kapatma sırasında veritabanı zaten kapalı olabilir
+    }
     if (err) {
       console.error('[PatiNet] Kapatma sırasında hata:', err.message);
       process.exit(1);

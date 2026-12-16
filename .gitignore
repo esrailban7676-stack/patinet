@@ -15,6 +15,7 @@ node_modules/
 *.sqlite
 *.sqlite3
 data/
+backups/
 
 # Yüklenen medya ve geçici dosyalar
 uploads/

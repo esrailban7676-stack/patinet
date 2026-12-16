@@ -29,7 +29,7 @@ Mevcut çalışma ortamında (`c:\Users\esrai\OneDrive\Desktop\patinet`) yapıla
 | **Web Sunucusu / API** | Node.js yerleşik `node:http` (`v24.16.0`) | Hafif, sıfır harici bağımlılık, tam başlık ve hata kontrolü | Aktif (FAZ 2) |
 | **Ortam Değişkenleri** | Node.js yerleşik `--env-file-if-exists=.env` (`v24.16.0`) | Ek paket gerektirmeden `.env` yükleme ve doğrulama | Aktif (FAZ 2) |
 | **Test Çalıştırıcısı** | Node.js yerleşik `node:test` (`v24.16.0`) | Sıfır ek bağımlılıkla hızlı birim ve entegrasyon testleri | Aktif (FAZ 2) |
-| **Veritabanı** | SQLite (Node `v24.16.0` yerleşik `node:sqlite` veya `better-sqlite3`) | Tek dosya, sıfır harici servis maliyeti; `node:sqlite` ek derleme gerektirmez | Planlanan (FAZ 3) |
+| **Veritabanı** | Node.js yerleşik `node:sqlite` (`v24.16.0`) | Tek dosya, sıfır harici servis maliyeti; `DatabaseSync` ve `backup` ile ek derleme gerektirmez | Aktif (FAZ 3) |
 | **Şablonlama / Arayüz** | HTML5, CSS3, Vanilla JavaScript | Sıfır derleme karmaşıklığı, hızlı mobil yükleme, düşük bakım maliyeti | Planlanan (FAZ 2/5) |
 | **Harita** | Leaflet + OpenStreetMap | Ücretsiz, API anahtarı gerektirmeyen açık harita çözümü | Planlanan (FAZ 8) |
 | **QR Kod Üretimi** | `qrcode` (npm paketi) | PNG/SVG/DataURL çıktısı ile hem web hem PDF/yazdırma desteği | Planlanan (FAZ 6) |

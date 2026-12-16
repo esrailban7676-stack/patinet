@@ -15,7 +15,7 @@ Bu belge, PatiNet projesinin 12 fazlı geliştirme planının genel özetini ve 
 | :--- | :--- | :--- | :---: | :--- |
 | **FAZ 1** | Proje Analizi ve Gereksinimler | Kapsam, kullanıcı senaryoları, riskler ve mimari tasarımın netleştirilmesi | [x] | [FAZ-1.md](phases/FAZ-1.md) |
 | **FAZ 2** | Proje Altyapısı ve Geliştirme Ortamı | Node.js projesi, klasör yapısı, Git/GitHub ve `.env` altyapısının kurulması | [x] | [FAZ-2.md](phases/FAZ-2.md) |
-| **FAZ 3** | Veritabanı ve Backend Mimarisi | SQLite tabloları, veri ilişkileri, doğrulama ve yedekleme mekanizması | [ ] | [FAZ-3.md](phases/FAZ-3.md) |
+| **FAZ 3** | Veritabanı ve Backend Mimarisi | SQLite tabloları, veri ilişkileri, doğrulama ve yedekleme mekanizması | [x] | [FAZ-3.md](phases/FAZ-3.md) |
 | **FAZ 4** | Kullanıcı Yönetimi ve Yetkilendirme | Kayıt, giriş/çıkış, oturum, şifre güvenliği ve sahiplik yetkilendirmesi | [ ] | [FAZ-4.md](phases/FAZ-4.md) |
 | **FAZ 5** | Hayvan Profili ve Yönetim Paneli | Çoklu hayvan profili, fotoğraf yükleme ve detay yönetimi | [ ] | [FAZ-5.md](phases/FAZ-5.md) |
 | **FAZ 6** | QR Kod Üretimi ve Tarama Sistemi | Tahmin edilemez benzersiz QR üretimi, indirme, yazdırma ve tarama kaydı | [ ] | [FAZ-6.md](phases/FAZ-6.md) |
