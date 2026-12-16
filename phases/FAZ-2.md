@@ -22,13 +22,13 @@ Node.js tabanlı uygulama iskeletini, klasör yapısını, ortam değişkeni yö
 - `TECH_STACK.md` dosyasını kurulan gerçek paket sürümleriyle güncellemek
 
 ## 5. TODO Listesi
-- [ ] Yerel Git deposunu başlat (`git init`) ve `.gitignore` kurallarını doğrula
-- [ ] `package.json` oluştur ve `start`, `dev`, `test` betiklerini tanımla
-- [ ] Çekirdek HTTP sunucu çerçevesini kur ve temel güvenlik başlıklarını ekle
-- [ ] `src/` alt klasör yapısını oluştur (`routes`, `services`, `db`, `public`, `views`)
-- [ ] `.env.example` dosyasından yerel `.env` oluştur (Git'e eklenmediğini doğrula)
-- [ ] `/health` uç noktasını oluştur ve temel başlangıç testini yaz
-- [ ] Kurulan paket sürümlerini `package.json` üzerinden doğrulayarak `TECH_STACK.md` dosyasını güncelle
+- [x] Yerel Git deposunu başlat (`git init`) ve `.gitignore` kurallarını doğrula
+- [x] `package.json` oluştur ve `start`, `dev`, `test` betiklerini tanımla
+- [x] Çekirdek HTTP sunucu çerçevesini kur ve temel güvenlik başlıklarını ekle
+- [x] `src/` alt klasör yapısını oluştur (`routes`, `services`, `db`, `public`, `views`)
+- [x] `.env.example` dosyasından yerel `.env` oluştur (Git'e eklenmediğini doğrula)
+- [x] `/health` uç noktasını oluştur ve temel başlangıç testini yaz
+- [x] Kurulan paket sürümlerini `package.json` üzerinden doğrulayarak `TECH_STACK.md` dosyasını güncelle
 
 ## 6. Tamamlanma Kriterleri
 - `npm.cmd start` ve `npm.cmd test` komutları hatasız çalışmalıdır.

@@ -20,20 +20,21 @@ Mevcut çalışma ortamında (`c:\Users\esrai\OneDrive\Desktop\patinet`) yapıla
 
 ---
 
-## 2. Planlanan Uygulama Teknolojileri (Henüz Kurulmadı)
+## 2. Uygulama Teknolojileri (Doğrulanmış ve Planlanan)
 
-Mevcut klasör analiz aşamasındadır (`package.json` henüz oluşturulmamıştır). Aşağıdaki teknolojiler gereksinimleri gereksiz bağımlılık eklemeden karşılamak üzere planlanmıştır; kesin paket seçimleri ve sürümleri **FAZ 2** ve **FAZ 3** kurulumları sırasında `package.json` üzerinden doğrulanarak bu tabloya işlenecektir.
+`package.json` (`patinet@0.1.0`) oluşturulmuş ve **FAZ 2** kapsamında sıfır harici bağımlılık ilkesiyle Node.js `v24.16.0` yerleşik modülleri devreye alınmıştır. Diğer katmanların kesin paket seçimleri ve sürümleri ilgili fazlarda `package.json` üzerinden doğrulanarak bu tabloya işlenecektir.
 
-| Katman / İhtiyaç | Planlanan Teknoloji | Değerlendirme ve Seçim Gerekçesi | Durum |
+| Katman / İhtiyaç | Teknoloji | Değerlendirme ve Seçim Gerekçesi | Durum |
 | :--- | :--- | :--- | :--- |
-| **Web Sunucusu / API** | Express (veya Node yerleşik `http` + hafif yönlendirici) | Hafif, yaygın, orta katman (middleware) yönetimi kolay | Planlanan (FAZ 2) |
+| **Web Sunucusu / API** | Node.js yerleşik `node:http` (`v24.16.0`) | Hafif, sıfır harici bağımlılık, tam başlık ve hata kontrolü | Aktif (FAZ 2) |
+| **Ortam Değişkenleri** | Node.js yerleşik `--env-file-if-exists=.env` (`v24.16.0`) | Ek paket gerektirmeden `.env` yükleme ve doğrulama | Aktif (FAZ 2) |
+| **Test Çalıştırıcısı** | Node.js yerleşik `node:test` (`v24.16.0`) | Sıfır ek bağımlılıkla hızlı birim ve entegrasyon testleri | Aktif (FAZ 2) |
 | **Veritabanı** | SQLite (Node `v24.16.0` yerleşik `node:sqlite` veya `better-sqlite3`) | Tek dosya, sıfır harici servis maliyeti; `node:sqlite` ek derleme gerektirmez | Planlanan (FAZ 3) |
-| **Şablonlama / Arayüz** | HTML5, CSS3, Vanilla JavaScript | Sıfır derleme karmaşıklığı, hızlı mobil yükleme, düşük bakım maliyeti | Planlanan (FAZ 2) |
+| **Şablonlama / Arayüz** | HTML5, CSS3, Vanilla JavaScript | Sıfır derleme karmaşıklığı, hızlı mobil yükleme, düşük bakım maliyeti | Planlanan (FAZ 2/5) |
 | **Harita** | Leaflet + OpenStreetMap | Ücretsiz, API anahtarı gerektirmeyen açık harita çözümü | Planlanan (FAZ 8) |
 | **QR Kod Üretimi** | `qrcode` (npm paketi) | PNG/SVG/DataURL çıktısı ile hem web hem PDF/yazdırma desteği | Planlanan (FAZ 6) |
 | **PDF Afiş Üretimi** | `pdfkit` (veya tarayıcı uyumlu hafif PDF kütüphanesi) | Sunucu tarafında Türkçe karakter (UTF-8 / uygun font) destekli A4 PDF üretimi | Planlanan (FAZ 11) |
 | **Bildirim** | Telegram Bot API (Node yerleşik `fetch` ile doğrudan HTTPS) | Ek SDK bağımlılığı olmadan doğrudan API çağrısı yapılabilir | Planlanan (FAZ 9) |
-| **Ortam Değişkenleri** | Node yerleşik `--env-file` veya `dotenv` | Node 24 yerleşik `.env` desteği sayesinde ek paket gerekmeyebilir | Planlanan (FAZ 2) |
 | **Geliştirme Ortamı** | Antigravity IDE, GitHub | AI destekli geliştirme ve sürüm kontrolü | Aktif |
 
 ---
