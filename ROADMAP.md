@@ -18,7 +18,7 @@ Bu belge, PatiNet projesinin 12 fazlı geliştirme planının genel özetini ve 
 | **FAZ 3** | Veritabanı ve Backend Mimarisi | SQLite tabloları, veri ilişkileri, doğrulama ve yedekleme mekanizması | [x] | [FAZ-3.md](phases/FAZ-3.md) |
 | **FAZ 4** | Kullanıcı Yönetimi ve Yetkilendirme | Kayıt, giriş/çıkış, oturum, şifre güvenliği ve sahiplik yetkilendirmesi | [x] | [FAZ-4.md](phases/FAZ-4.md) |
 | **FAZ 5** | Hayvan Profili ve Yönetim Paneli | Çoklu hayvan profili, fotoğraf yükleme ve detay yönetimi | [x] | [FAZ-5.md](phases/FAZ-5.md) |
-| **FAZ 6** | QR Kod Üretimi ve Tarama Sistemi | Tahmin edilemez benzersiz QR üretimi, indirme, yazdırma ve tarama kaydı | [ ] | [FAZ-6.md](phases/FAZ-6.md) |
+| **FAZ 6** | QR Kod Üretimi ve Tarama Sistemi | Tahmin edilemez benzersiz QR üretimi, indirme, yazdırma ve tarama kaydı | [x] | [FAZ-6.md](phases/FAZ-6.md) |
 | **FAZ 7** | Güvende ve Kayıp Modu | Tek tuşla durum değişimi ve herkese açık kayıp ilanı görünümü | [ ] | [FAZ-7.md](phases/FAZ-7.md) |
 | **FAZ 8** | Konum Tabanlı Bulma ve Harita | İsteğe bağlı Geolocation izni, Leaflet/OSM harita ve konum gizliliği | [ ] | [FAZ-8.md](phases/FAZ-8.md) |
 | **FAZ 9** | Telegram Bot ve Bildirim | Tarama ve konum bildirimlerinin asenkron ve güvenli iletimi | [ ] | [FAZ-9.md](phases/FAZ-9.md) |

@@ -499,3 +499,254 @@ body {
   flex-wrap: wrap;
   gap: 0.75rem;
 }
+
+
+/* FAZ 6: QR Paneli, Herkese Açık Profil ve Yazdırma Kartı */
+.qr-panel-card,
+.scan-logs-card {
+  margin-top: 1.5rem;
+}
+
+.qr-panel-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.section-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.25rem;
+}
+
+.qr-panel-body {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.qr-preview-box {
+  padding: 0.75rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.qr-preview-img {
+  display: block;
+  width: 180px;
+  height: 180px;
+}
+
+.qr-panel-info {
+  flex: 1;
+  min-width: 240px;
+}
+
+.qr-url-row {
+  margin: 0 0 1rem;
+  word-break: break-all;
+}
+
+.qr-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.scan-log-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+}
+
+.scan-log-item {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.scan-log-item:last-child {
+  border-bottom: none;
+}
+
+.scan-log-time {
+  font-weight: 600;
+}
+
+.scan-log-badge {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.public-pet-card {
+  max-width: 600px;
+  margin: 0 auto;
+}
+
+.public-status-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.85rem;
+  padding: 1rem;
+  border-radius: 10px;
+  margin-bottom: 1.25rem;
+}
+
+.public-status-banner p {
+  margin: 0.25rem 0 0;
+  font-size: 0.95rem;
+}
+
+.public-status-safe {
+  background: var(--success-bg);
+  color: var(--success-text);
+  border: 1px solid var(--success-border);
+}
+
+.public-status-lost {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border: 1px solid var(--danger-border);
+}
+
+.public-status-icon {
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.public-pet-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.public-pet-photo {
+  width: 180px;
+  height: 180px;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+}
+
+.public-pet-name {
+  margin: 0 0 0.25rem;
+  font-size: 1.75rem;
+}
+
+.public-pet-meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+.public-pet-desc,
+.public-lost-note,
+.public-contact-box {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.public-pet-desc h2,
+.public-lost-note h2,
+.public-contact-box h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.05rem;
+}
+
+.public-call-btn {
+  font-size: 1.05rem;
+  padding: 0.85rem 1rem;
+}
+
+.public-invalid-qr {
+  max-width: 520px;
+  margin: 0 auto;
+}
+
+.public-invalid-icon {
+  font-size: 2.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.print-controls {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 440px;
+  margin: 0 auto 1rem;
+}
+
+.qr-print-sheet {
+  max-width: 440px;
+  margin: 0 auto;
+  text-align: center;
+  padding: 2rem 1.5rem;
+  border: 2px dashed var(--border);
+}
+
+.qr-print-badge {
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.5rem;
+}
+
+.qr-print-name {
+  margin: 0;
+  font-size: 1.75rem;
+}
+
+.qr-print-meta {
+  margin: 0.25rem 0 1rem;
+  color: var(--muted);
+}
+
+.qr-print-code {
+  display: inline-block;
+  padding: 0.5rem;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.qr-print-code svg {
+  display: block;
+  width: 240px;
+  height: 240px;
+}
+
+.qr-print-cta {
+  margin: 1rem 0 0.25rem;
+  font-weight: 600;
+}
+
+.qr-print-url {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  word-break: break-all;
+}
+
+@media print {
+  .header,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+  }
+  .qr-print-sheet {
+    box-shadow: none;
+    border: 2px solid #000000;
+  }
+}

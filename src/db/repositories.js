@@ -226,6 +226,38 @@ export const qrCodesRepo = {
   findByPetId(db, petId) {
     const cleanPetId = requirePositiveId(petId, 'petId');
     return db.prepare('SELECT * FROM qr_codes WHERE pet_id = ?').get(cleanPetId) || null;
+  },
+
+  regenerateToken(db, petId, newToken) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const cleanToken = requireNonEmptyString(newToken, 'qrToken');
+    const existing = this.findByPetId(db, cleanPetId);
+    if (!existing) {
+      return this.create(db, { petId: cleanPetId, qrToken: cleanToken, isActive: 1 });
+    }
+    db.prepare(`
+      UPDATE qr_codes
+      SET qr_token = ?,
+          is_active = 1,
+          revoked_at = NULL
+      WHERE pet_id = ?
+    `).run(cleanToken, cleanPetId);
+    return this.findByPetId(db, cleanPetId);
+  },
+
+  setActive(db, petId, isActive) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const activeFlag = toFlag(isActive, 1);
+    const result = db.prepare(`
+      UPDATE qr_codes
+      SET is_active = ?,
+          revoked_at = CASE WHEN ? = 0 THEN CURRENT_TIMESTAMP ELSE NULL END
+      WHERE pet_id = ?
+    `).run(activeFlag, activeFlag, cleanPetId);
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findByPetId(db, cleanPetId);
   }
 };
 
@@ -311,8 +343,14 @@ export const scanLogsRepo = {
     return db.prepare('SELECT * FROM scan_logs WHERE id = ?').get(logId) || null;
   },
 
-  listByPetId(db, petId) {
+  listByPetId(db, petId, limit = null) {
     const cleanPetId = requirePositiveId(petId, 'petId');
+    if (limit !== null && limit !== undefined) {
+      const cleanLimit = requirePositiveId(limit, 'limit');
+      return db
+        .prepare('SELECT * FROM scan_logs WHERE pet_id = ? ORDER BY scanned_at DESC, id DESC LIMIT ?')
+        .all(cleanPetId, cleanLimit);
+    }
     return db
       .prepare('SELECT * FROM scan_logs WHERE pet_id = ? ORDER BY scanned_at DESC, id DESC')
       .all(cleanPetId);

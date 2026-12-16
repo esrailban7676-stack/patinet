@@ -6,6 +6,7 @@ import { createRateLimiter } from './middleware/rateLimit.js';
 import { handleHealthCheck } from './routes/health.js';
 import { handleAuthAndProfileRoutes } from './routes/auth.js';
 import { handlePetRoutes } from './routes/pets.js';
+import { handleQrRoutes } from './routes/qr.js';
 import { HttpBodyError, sendJson } from './utils/http.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -64,6 +65,10 @@ export function createApp(config, options = {}) {
       }
 
       if (db && (await handleAuthAndProfileRoutes(req, res, url, { db, config, authRateLimiter }))) {
+        return;
+      }
+
+      if (db && (await handleQrRoutes(req, res, url, { db, config }))) {
         return;
       }
 

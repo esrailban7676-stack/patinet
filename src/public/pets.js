@@ -125,4 +125,67 @@
       showBox('dashboard-feedback', err.message, true);
     }
   });
+
+  document.addEventListener('click', async (e) => {
+    const printBtn = e.target.closest('.js-print-qr');
+    if (printBtn) {
+      window.print();
+      return;
+    }
+
+    const regenBtn = e.target.closest('.js-regenerate-qr');
+    if (regenBtn) {
+      const petId = regenBtn.dataset.petId;
+      const confirmed = window.confirm(
+        'QR kodu yenilediğinizde önceki basılı QR kodlar artık çalışmayacaktır. Devam etmek istiyor musunuz?'
+      );
+      if (!confirmed) return;
+
+      try {
+        const res = await fetch(`/api/pets/${petId}/qr/regenerate`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': getCsrfToken()
+          },
+          body: JSON.stringify({ _csrf: getCsrfToken() })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'QR kod yenilenemedi.');
+        }
+        window.location.reload();
+      } catch (err) {
+        showBox('dashboard-feedback', err.message, true);
+      }
+      return;
+    }
+
+    const toggleBtn = e.target.closest('.js-toggle-qr');
+    if (toggleBtn) {
+      const petId = toggleBtn.dataset.petId;
+      const nextActive = toggleBtn.dataset.nextActive === '1';
+
+      try {
+        const res = await fetch(`/api/pets/${petId}/qr/toggle`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': getCsrfToken()
+          },
+          body: JSON.stringify({
+            _csrf: getCsrfToken(),
+            isActive: nextActive
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'QR durumu güncellenemedi.');
+        }
+        window.location.reload();
+      } catch (err) {
+        showBox('dashboard-feedback', err.message, true);
+      }
+    }
+  });
 })();

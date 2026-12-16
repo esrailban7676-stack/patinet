@@ -1,7 +1,8 @@
 import fs from 'node:fs/promises';
-import { petsRepo } from '../db/index.js';
+import { petsRepo, scanLogsRepo } from '../db/index.js';
 import { requireAuth, requireCsrf, requirePetOwner } from '../middleware/auth.js';
 import { PetValidationError, validatePetInput } from '../services/pets.js';
+import { buildPublicQrUrl, ensureQrForPet } from '../services/qr.js';
 import {
   UploadError,
   deletePetPhoto,
@@ -207,13 +208,19 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
       );
       return true;
     }
+    const qrCode = ensureQrForPet(db, pet.id);
+    const publicUrl = buildPublicQrUrl(config.baseUrl, qrCode.qr_token);
+    const recentScans = scanLogsRepo.listByPetId(db, pet.id, 10);
     sendHtml(
       res,
       200,
       renderPetDetailPage({
         user: auth.user,
         csrfToken: auth.session.csrf_token,
-        pet
+        pet,
+        qrCode,
+        publicUrl,
+        recentScans
       })
     );
     return true;
@@ -259,7 +266,8 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
           photoPath: savedPhotoPath,
           showOwnerPhone: validated.showOwnerPhone
         });
-        sendJson(res, 201, { pet });
+        const qrCode = ensureQrForPet(db, pet.id);
+        sendJson(res, 201, { pet, qrCode });
       } catch (err) {
         if (savedPhotoPath) {
           await deletePetPhoto(savedPhotoPath, config).catch(() => {});
@@ -281,7 +289,9 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
     if (method === 'GET' && pathname.startsWith('/api/pets/')) {
       const pet = requirePetOwner(res, db, auth.user, rawPetId);
       if (!pet) return true;
-      sendJson(res, 200, { pet });
+      const qrCode = ensureQrForPet(db, pet.id);
+      const recentScans = scanLogsRepo.listByPetId(db, pet.id, 10);
+      sendJson(res, 200, { pet, qrCode, recentScans });
       return true;
     }
 

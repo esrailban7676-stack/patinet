@@ -32,7 +32,7 @@ Mevcut çalışma ortamında (`c:\Users\esrai\OneDrive\Desktop\patinet`) yapıla
 | **Veritabanı** | Node.js yerleşik `node:sqlite` (`v24.16.0`) | Tek dosya, sıfır harici servis maliyeti; `DatabaseSync` ve `backup` ile ek derleme gerektirmez | Aktif (FAZ 3) |
 | **Şablonlama / Arayüz** | HTML5, CSS3, Vanilla JavaScript | Sıfır derleme karmaşıklığı, hızlı mobil yükleme, düşük bakım maliyeti | Planlanan (FAZ 2/5) |
 | **Harita** | Leaflet + OpenStreetMap | Ücretsiz, API anahtarı gerektirmeyen açık harita çözümü | Planlanan (FAZ 8) |
-| **QR Kod Üretimi** | `qrcode` (npm paketi) | PNG/SVG/DataURL çıktısı ile hem web hem PDF/yazdırma desteği | Planlanan (FAZ 6) |
+| **QR Kod Üretimi** | `qrcode` (`^1.5.4`) | PNG/SVG/DataURL çıktısı ile hem web hem PDF/yazdırma desteği | Aktif (FAZ 6) |
 | **PDF Afiş Üretimi** | `pdfkit` (veya tarayıcı uyumlu hafif PDF kütüphanesi) | Sunucu tarafında Türkçe karakter (UTF-8 / uygun font) destekli A4 PDF üretimi | Planlanan (FAZ 11) |
 | **Bildirim** | Telegram Bot API (Node yerleşik `fetch` ile doğrudan HTTPS) | Ek SDK bağımlılığı olmadan doğrudan API çağrısı yapılabilir | Planlanan (FAZ 9) |
 | **Geliştirme Ortamı** | Antigravity IDE, GitHub | AI destekli geliştirme ve sürüm kontrolü | Aktif |

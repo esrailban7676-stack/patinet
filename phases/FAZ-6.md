@@ -23,13 +23,13 @@ Her hayvan için tahmin edilmesi zor, benzersiz bir QR kod üretmek; QR kodun in
 - QR yenileme / devre dışı bırakma akışını eklemek
 
 ## 5. TODO Listesi
-- [ ] `qrcode` paketini kur ve `TECH_STACK.md` dosyasını güncelle
-- [ ] Kriptografik `qr_token` üretici ve yenileme (revoke/regenerate) servisini yaz
-- [ ] QR kod PNG/SVG indirme ve yazdırma sayfasını oluştur
-- [ ] Herkese açık hayvan profil sayfasını (`GET /p/:qrToken`) oluştur
-- [ ] Geçersiz veya pasif QR tokenları için kullanıcı dostu bilgi sayfası hazırla
-- [ ] Tarama olaylarını (`scan_logs`) kaydet ve sahibin panelinde son taramaları göster
-- [ ] QR erişim izolasyonu ve tarama kaydı testlerini yaz
+- [x] `qrcode` paketini kur ve `TECH_STACK.md` dosyasını güncelle
+- [x] Kriptografik `qr_token` üretici ve yenileme (revoke/regenerate) servisini yaz
+- [x] QR kod PNG/SVG indirme ve yazdırma sayfasını oluştur
+- [x] Herkese açık hayvan profil sayfasını (`GET /p/:qrToken`) oluştur
+- [x] Geçersiz veya pasif QR tokenları için kullanıcı dostu bilgi sayfası hazırla
+- [x] Tarama olaylarını (`scan_logs`) kaydet ve sahibin panelinde son taramaları göster
+- [x] QR erişim izolasyonu ve tarama kaydı testlerini yaz
 
 ## 6. Tamamlanma Kriterleri
 - Her hayvanın kendine özgü, tahmin edilemez bir QR bağlantısı olmalıdır.

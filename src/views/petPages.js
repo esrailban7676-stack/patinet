@@ -168,7 +168,66 @@ export function renderPetFormPage({ user, csrfToken, pet = null, maxUploadSizeMb
   });
 }
 
-export function renderPetDetailPage({ user, csrfToken, pet }) {
+export function renderPetDetailPage({ user, csrfToken, pet, qrCode = null, publicUrl = '', recentScans = [] }) {
+  const qrSectionHtml = qrCode
+    ? `
+    <section class="card qr-panel-card" aria-labelledby="qr-panel-heading">
+      <div class="qr-panel-header">
+        <div>
+          <h2 id="qr-panel-heading" class="section-title">QR Kimlik Kodu</h2>
+          <p class="card-subtitle">Bu QR kodu tasmaya takabilir, indirebilir veya yazdırabilirsiniz.</p>
+        </div>
+        <span class="status-badge ${qrCode.is_active ? 'status-safe' : 'status-lost'}">
+          ${qrCode.is_active ? '✅ QR Aktif' : '⛔ QR Devre Dışı'}
+        </span>
+      </div>
+      <div class="qr-panel-body">
+        <div class="qr-preview-box">
+          <img src="/pets/${pet.id}/qr.png" alt="${escapeHtml(pet.name)} QR kodu" class="qr-preview-img">
+        </div>
+        <div class="qr-panel-info">
+          <p class="qr-url-row">
+            <strong>Herkese Açık Bağlantı:</strong><br>
+            <a href="/p/${encodeURIComponent(qrCode.qr_token)}" target="_blank" rel="noopener noreferrer">${escapeHtml(publicUrl || `/p/${qrCode.qr_token}`)}</a>
+          </p>
+          <div class="qr-actions">
+            <a href="/pets/${pet.id}/qr.png?download=1" class="btn btn-secondary btn-sm">PNG İndir</a>
+            <a href="/pets/${pet.id}/qr.svg?download=1" class="btn btn-secondary btn-sm">SVG İndir</a>
+            <a href="/pets/${pet.id}/qr/print" class="btn btn-primary btn-sm">Yazdır</a>
+            <button type="button" class="btn btn-secondary btn-sm js-regenerate-qr" data-pet-id="${pet.id}">QR Yenile</button>
+            <button
+              type="button"
+              class="btn ${qrCode.is_active ? 'btn-danger' : 'btn-primary'} btn-sm js-toggle-qr"
+              data-pet-id="${pet.id}"
+              data-next-active="${qrCode.is_active ? '0' : '1'}"
+            >
+              ${qrCode.is_active ? 'QR Devre Dışı Bırak' : 'QR Etkinleştir'}
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  `
+    : '';
+
+  const scanListHtml =
+    recentScans.length === 0
+      ? '<p class="field-help">Henüz QR tarama kaydı bulunmuyor.</p>'
+      : `
+        <ul class="scan-log-list">
+          ${recentScans
+            .map(
+              (scan) => `
+            <li class="scan-log-item">
+              <span class="scan-log-time">${escapeHtml(scan.scanned_at)}</span>
+              <span class="scan-log-badge">${scan.location_shared ? '📍 Konum paylaşıldı' : '📱 Profil görüntülendi'}</span>
+            </li>
+          `
+            )
+            .join('')}
+        </ul>
+      `;
+
   const body = `
     <div id="dashboard-feedback" class="alert hidden" role="alert" aria-live="polite"></div>
     <section class="card pet-detail-card">
@@ -210,6 +269,11 @@ export function renderPetDetailPage({ user, csrfToken, pet }) {
           </div>
         </div>
       </div>
+    </section>
+    ${qrSectionHtml}
+    <section class="card scan-logs-card" aria-labelledby="scan-logs-heading">
+      <h2 id="scan-logs-heading" class="section-title">Son QR Taramaları</h2>
+      ${scanListHtml}
     </section>
   `;
 
