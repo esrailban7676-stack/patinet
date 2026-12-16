@@ -20,12 +20,12 @@ PatiNet projesinin kapsamını, kullanıcı senaryolarını, teknik sınırları
 - `docs/SYSTEM_ARCHITECTURE.md`, `docs/DATABASE_SCHEMA.md` ve `docs/SECURITY.md` belgelerinin gözden geçirilmesi
 
 ## 5. TODO Listesi
-- [ ] Proje kapsamını ve kapsam dışı maddeleri (canlı GPS olmaması vb.) netleştir
-- [ ] Hayvan sahibi ve bulan kişi için uçtan uca kullanıcı senaryolarını doğrula
-- [ ] Fonksiyonel ve fonksiyonel olmayan gereksinim listesini onayla
-- [ ] `docs/SYSTEM_ARCHITECTURE.md` mimari akışlarını gözden geçir
-- [ ] `docs/DATABASE_SCHEMA.md` tablo ve saklama politikalarını doğrula
-- [ ] `docs/SECURITY.md` tehdit modelini ve risk azaltma adımlarını onayla
+- [x] Proje kapsamını ve kapsam dışı maddeleri (canlı GPS olmaması vb.) netleştir
+- [x] Hayvan sahibi ve bulan kişi için uçtan uca kullanıcı senaryolarını doğrula
+- [x] Fonksiyonel ve fonksiyonel olmayan gereksinim listesini onayla
+- [x] `docs/SYSTEM_ARCHITECTURE.md` mimari akışlarını gözden geçir
+- [x] `docs/DATABASE_SCHEMA.md` tablo ve saklama politikalarını doğrula
+- [x] `docs/SECURITY.md` tehdit modelini ve risk azaltma adımlarını onayla
 
 ## 6. Tamamlanma Kriterleri
 - Tüm gereksinimler ve teknik sınırlar belirsizlik kalmayacak şekilde belgelenmiş olmalıdır.
