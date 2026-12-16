@@ -5,6 +5,7 @@ import { applySecurityHeaders } from './middleware/security.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import { handleHealthCheck } from './routes/health.js';
 import { handleAuthAndProfileRoutes } from './routes/auth.js';
+import { handlePetRoutes } from './routes/pets.js';
 import { HttpBodyError, sendJson } from './utils/http.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -12,7 +13,8 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const STATIC_FILES = new Map([
   ['/styles.css', { file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
-  ['/auth.js', { file: 'auth.js', contentType: 'application/javascript; charset=utf-8' }]
+  ['/auth.js', { file: 'auth.js', contentType: 'application/javascript; charset=utf-8' }],
+  ['/pets.js', { file: 'pets.js', contentType: 'application/javascript; charset=utf-8' }]
 ]);
 
 async function tryServeStatic(req, res, pathname) {
@@ -62,6 +64,10 @@ export function createApp(config, options = {}) {
       }
 
       if (db && (await handleAuthAndProfileRoutes(req, res, url, { db, config, authRateLimiter }))) {
+        return;
+      }
+
+      if (db && (await handlePetRoutes(req, res, url, { db, config }))) {
         return;
       }
 

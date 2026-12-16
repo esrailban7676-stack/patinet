@@ -1,11 +1,12 @@
 import { escapeHtml } from '../utils/http.js';
 
-function renderLayout({ title, body, user = null, csrfToken = '' }) {
+export function renderLayout({ title, body, user = null, csrfToken = '', extraScripts = [] }) {
   const safeTitle = escapeHtml(title);
   const csrfMeta = csrfToken ? `<meta name="csrf-token" content="${escapeHtml(csrfToken)}">` : '';
   const navLinks = user
     ? `
       <nav class="nav" aria-label="Hesap menüsü">
+        <a href="/dashboard" class="nav-link">Hayvanlarım</a>
         <a href="/profile" class="nav-link">Hesabım</a>
         <button type="button" id="logout-btn" class="btn btn-secondary btn-sm">Çıkış Yap</button>
       </nav>
@@ -16,6 +17,9 @@ function renderLayout({ title, body, user = null, csrfToken = '' }) {
         <a href="/register" class="btn btn-primary btn-sm">Kayıt Ol</a>
       </nav>
     `;
+  const scriptsHtml = extraScripts
+    .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
+    .join('\n  ');
 
   return `<!DOCTYPE html>
 <html lang="tr">
@@ -37,6 +41,7 @@ function renderLayout({ title, body, user = null, csrfToken = '' }) {
     ${body}
   </main>
   <script src="/auth.js" defer></script>
+  ${scriptsHtml}
 </body>
 </html>`;
 }

@@ -38,7 +38,7 @@
           email: loginForm.email.value,
           password: loginForm.password.value
         });
-        window.location.assign('/profile');
+        window.location.assign('/dashboard');
       } catch (err) {
         showFeedback(err.message, true);
       }
@@ -56,7 +56,7 @@
           phone: registerForm.phone.value,
           password: registerForm.password.value
         });
-        window.location.assign('/profile');
+        window.location.assign('/dashboard');
       } catch (err) {
         showFeedback(err.message, true);
       }

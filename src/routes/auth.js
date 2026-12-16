@@ -13,7 +13,6 @@ import {
   clearSessionCookie,
   requireAuth,
   requireCsrf,
-  requirePetOwner,
   resolveAuth
 } from '../middleware/auth.js';
 import { getClientIp } from '../middleware/rateLimit.js';
@@ -45,11 +44,6 @@ function issueSessionResponse(res, statusCode, db, config, user) {
   });
 }
 
-function matchPetPath(pathname) {
-  const match = pathname.match(/^\/(?:api\/)?pets\/([^/]+)$/);
-  return match ? match[1] : null;
-}
-
 /**
  * Kimlik doğrulama, oturum, profil ve sahiplik korumalı rotaları işler.
  * Eşleşen rota işlenirse true, aksi halde false döner.
@@ -60,7 +54,7 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
 
   if (method === 'GET' && pathname === '/') {
     const auth = resolveAuth(req, db, config);
-    res.writeHead(302, { Location: auth ? '/profile' : '/login' });
+    res.writeHead(302, { Location: auth ? '/dashboard' : '/login' });
     res.end();
     return true;
   }
@@ -68,7 +62,7 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
   if (method === 'GET' && pathname === '/login') {
     const auth = resolveAuth(req, db, config);
     if (auth) {
-      res.writeHead(302, { Location: '/profile' });
+      res.writeHead(302, { Location: '/dashboard' });
       res.end();
       return true;
     }
@@ -79,7 +73,7 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
   if (method === 'GET' && pathname === '/register') {
     const auth = resolveAuth(req, db, config);
     if (auth) {
-      res.writeHead(302, { Location: '/profile' });
+      res.writeHead(302, { Location: '/dashboard' });
       res.end();
       return true;
     }
@@ -176,28 +170,6 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
     const updated = usersRepo.updateProfile(db, auth.user.id, { fullName, phone });
     sendJson(res, 200, { user: sanitizeUser(updated) });
     return true;
-  }
-
-  const rawPetId = matchPetPath(pathname);
-  if (rawPetId !== null) {
-    const auth = requireAuth(req, res, db, config);
-    if (!auth) return true;
-
-    if (method === 'GET') {
-      const pet = requirePetOwner(res, db, auth.user, rawPetId);
-      if (!pet) return true;
-      sendJson(res, 200, { pet });
-      return true;
-    }
-
-    if (method === 'PUT' || method === 'PATCH' || method === 'POST' || method === 'DELETE') {
-      const body = await readRequestBody(req);
-      if (!requireCsrf(req, res, auth.session, body._csrf)) return true;
-      const pet = requirePetOwner(res, db, auth.user, rawPetId);
-      if (!pet) return true;
-      sendJson(res, 200, { pet });
-      return true;
-    }
   }
 
   return false;

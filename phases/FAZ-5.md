@@ -21,12 +21,12 @@ Kullanıcıların birden fazla evcil hayvan profili oluşturabilmesini, fotoğra
 - Hayvan ekleme/düzenleme formlarında istemci ve sunucu tarafı doğrulama yapmak
 
 ## 5. TODO Listesi
-- [ ] Hayvan oluşturma, listeleme, detay ve güncelleme uç noktalarını yaz
-- [ ] Hayvan silme işlemini onay mekanizmasıyla ekle
-- [ ] Güvenli fotoğraf yükleme modülünü yaz (boyut, MIME ve rastgele ad kontrolü)
-- [ ] Yönetim paneli (çoklu hayvan listesi ve durum rozetleri) arayüzünü oluştur
-- [ ] Hayvan ekleme ve düzenleme formlarını oluştur
-- [ ] XSS ve geçersiz dosya yükleme testlerini yaz
+- [x] Hayvan oluşturma, listeleme, detay ve güncelleme uç noktalarını yaz
+- [x] Hayvan silme işlemini onay mekanizmasıyla ekle
+- [x] Güvenli fotoğraf yükleme modülünü yaz (boyut, MIME ve rastgele ad kontrolü)
+- [x] Yönetim paneli (çoklu hayvan listesi ve durum rozetleri) arayüzünü oluştur
+- [x] Hayvan ekleme ve düzenleme formlarını oluştur
+- [x] XSS ve geçersiz dosya yükleme testlerini yaz
 
 ## 6. Tamamlanma Kriterleri
 - Bir kullanıcı birden fazla hayvan ekleyebilmeli, listeleyebilmeli ve güncelleyebilmelidir.

@@ -157,6 +157,39 @@ export const petsRepo = {
     return this.findById(db, petId);
   },
 
+  updateById(db, id, { name, species, breed = null, ageText = null, description = null, photoPath, showOwnerPhone }) {
+    const petId = requirePositiveId(id, 'id');
+    const cleanName = requireNonEmptyString(name, 'name');
+    const cleanSpecies = requireNonEmptyString(species, 'species');
+
+    const stmt = db.prepare(`
+      UPDATE pets
+      SET name = ?,
+          species = ?,
+          breed = ?,
+          age_text = ?,
+          description = ?,
+          photo_path = ?,
+          show_owner_phone = ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ?
+    `);
+    const result = stmt.run(
+      cleanName,
+      cleanSpecies,
+      optionalString(breed),
+      optionalString(ageText),
+      optionalString(description),
+      optionalString(photoPath),
+      toFlag(showOwnerPhone, 1),
+      petId
+    );
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findById(db, petId);
+  },
+
   deleteById(db, id) {
     const petId = requirePositiveId(id, 'id');
     const result = db.prepare('DELETE FROM pets WHERE id = ?').run(petId);
