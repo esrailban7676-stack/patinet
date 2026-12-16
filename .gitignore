@@ -1,0 +1,33 @@
+# Bağımlılıklar
+node_modules/
+
+# Ortam değişkenleri ve gizli anahtarlar
+.env
+.env.local
+.env.*.local
+!.env.example
+
+# Veritabanı dosyaları
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+data/
+
+# Yüklenen medya ve geçici dosyalar
+uploads/
+tmp/
+logs/
+*.log
+
+# Derleme çıktıları
+dist/
+build/
+
+# İşletim sistemi ve editör dosyaları
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
