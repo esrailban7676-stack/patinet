@@ -354,6 +354,108 @@ export const scanLogsRepo = {
     return db
       .prepare('SELECT * FROM scan_logs WHERE pet_id = ? ORDER BY scanned_at DESC, id DESC')
       .all(cleanPetId);
+  },
+
+  attachLocation(
+    db,
+    {
+      scanLogId = null,
+      petId,
+      qrCodeId,
+      latitude,
+      longitude,
+      accuracyMeters = null,
+      finderNote = null
+    }
+  ) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const cleanQrId = requirePositiveId(qrCodeId, 'qrCodeId');
+    const cleanNote = optionalString(finderNote);
+
+    if (scanLogId !== null && scanLogId !== undefined) {
+      const cleanLogId = requirePositiveId(scanLogId, 'scanLogId');
+      const updateResult = db
+        .prepare(`
+          UPDATE scan_logs
+          SET location_shared = 1,
+              latitude = ?,
+              longitude = ?,
+              accuracy_meters = ?,
+              finder_note = COALESCE(?, finder_note)
+          WHERE id = ?
+            AND pet_id = ?
+            AND qr_code_id = ?
+            AND location_shared = 0
+        `)
+        .run(latitude, longitude, accuracyMeters, cleanNote, cleanLogId, cleanPetId, cleanQrId);
+
+      if (updateResult.changes > 0) {
+        return this.findById(db, cleanLogId);
+      }
+    }
+
+    return this.create(db, {
+      petId: cleanPetId,
+      qrCodeId: cleanQrId,
+      locationShared: 1,
+      latitude,
+      longitude,
+      accuracyMeters,
+      finderNote: cleanNote
+    });
+  },
+
+  listLocatedByPetId(db, petId, limit = 50) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const cleanLimit = requirePositiveId(limit, 'limit');
+    return db
+      .prepare(`
+        SELECT id, pet_id, qr_code_id, scanned_at, location_shared,
+               latitude, longitude, accuracy_meters, finder_note
+        FROM scan_logs
+        WHERE pet_id = ?
+          AND location_shared = 1
+          AND latitude IS NOT NULL
+          AND longitude IS NOT NULL
+        ORDER BY scanned_at DESC, id DESC
+        LIMIT ?
+      `)
+      .all(cleanPetId, cleanLimit);
+  },
+
+  listLocatedByUserId(db, userId, { onlyLost = false, limit = 100 } = {}) {
+    const cleanUserId = requirePositiveId(userId, 'userId');
+    const cleanLimit = requirePositiveId(limit, 'limit');
+    const statusClause = onlyLost ? "AND p.status = 'lost'" : '';
+    return db
+      .prepare(`
+        SELECT
+          s.id,
+          s.pet_id,
+          s.qr_code_id,
+          s.scanned_at,
+          s.location_shared,
+          s.latitude,
+          s.longitude,
+          s.accuracy_meters,
+          s.finder_note,
+          p.name AS pet_name,
+          p.species AS pet_species,
+          p.breed AS pet_breed,
+          p.status AS pet_status,
+          p.lost_since AS pet_lost_since,
+          p.lost_note AS pet_lost_note
+        FROM scan_logs s
+        INNER JOIN pets p ON p.id = s.pet_id
+        WHERE p.user_id = ?
+          AND s.location_shared = 1
+          AND s.latitude IS NOT NULL
+          AND s.longitude IS NOT NULL
+          ${statusClause}
+        ORDER BY s.scanned_at DESC, s.id DESC
+        LIMIT ?
+      `)
+      .all(cleanUserId, cleanLimit);
   }
 };
 

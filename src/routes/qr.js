@@ -60,7 +60,7 @@ export async function handleQrRoutes(req, res, url, { db, config }) {
     }
 
     const owner = usersRepo.findById(db, pet.user_id);
-    scanLogsRepo.create(db, {
+    const scanLog = scanLogsRepo.create(db, {
       petId: pet.id,
       qrCodeId: qrCode.id
     });
@@ -70,7 +70,9 @@ export async function handleQrRoutes(req, res, url, { db, config }) {
       200,
       renderPublicPetProfilePage({
         pet,
-        ownerPhone: pet.show_owner_phone && owner ? owner.phone : null
+        ownerPhone: pet.show_owner_phone && owner ? owner.phone : null,
+        qrToken: qrCode.qr_token,
+        scanLogId: scanLog.id
       })
     );
     return true;

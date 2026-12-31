@@ -211,6 +211,8 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
     const qrCode = ensureQrForPet(db, pet.id);
     const publicUrl = buildPublicQrUrl(config.baseUrl, qrCode.qr_token);
     const recentScans = scanLogsRepo.listByPetId(db, pet.id, 10);
+    const locatedScans = scanLogsRepo.listLocatedByPetId(db, pet.id, 30);
+    res.setHeader('Cache-Control', 'no-store');
     sendHtml(
       res,
       200,
@@ -220,7 +222,8 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
         pet,
         qrCode,
         publicUrl,
-        recentScans
+        recentScans,
+        locatedScans
       })
     );
     return true;

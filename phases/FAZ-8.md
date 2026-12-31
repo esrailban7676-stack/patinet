@@ -24,12 +24,12 @@ QR kodu okutan kişinin **isteğe bağlı tarayıcı izniyle** tarama anındaki 
 - Sahip panelinde son tarama konumlarını Leaflet/OSM haritasında göstermek
 
 ## 5. TODO Listesi
-- [ ] QR profilinde konum izni neden istendiğini ve canlı GPS olmadığını açıklayan bilgilendirme bileşenini yap
-- [ ] İstemci tarafında Geolocation API çağrısını (`getCurrentPosition`) ve reddedilme/hata yönetimini yaz
-- [ ] `POST /p/:qrToken/location` uç noktasını koordinat doğrulaması ve rate limit ile uygula
-- [ ] Konum izni verilmediğinde alternatif iletişim ekranını göster
-- [ ] Sahip paneline Leaflet + OpenStreetMap entegrasyonunu ekle ve tarama konumunu işaretle
-- [ ] Konum gizliliği (sahibin konumunun asla herkese açık olmaması) ve koordinat doğrulama testlerini yaz
+- [x] QR profilinde konum izni neden istendiğini ve canlı GPS olmadığını açıklayan bilgilendirme bileşenini yap
+- [x] İstemci tarafında Geolocation API çağrısını (`getCurrentPosition`) ve reddedilme/hata yönetimini yaz
+- [x] `POST /p/:qrToken/location` uç noktasını koordinat doğrulaması ve rate limit ile uygula
+- [x] Konum izni verilmediğinde alternatif iletişim ekranını göster
+- [x] Sahip paneline Leaflet + OpenStreetMap entegrasyonunu ekle ve tarama konumunu işaretle
+- [x] Konum gizliliği (sahibin konumunun asla herkese açık olmaması) ve koordinat doğrulama testlerini yaz
 
 ## 6. Tamamlanma Kriterleri
 - Bulan kişi izin verirse konum kaydedilmeli ve sahibin panelindeki haritada görünmelidir.
@@ -52,3 +52,12 @@ QR kodu okutan kişinin **isteğe bağlı tarayıcı izniyle** tarama anındaki 
 
 ## 10. Faz Çıktısı
 Gizlilik odaklı, isteğe bağlı konum paylaşımı ve Leaflet/OpenStreetMap harita görüntüleme sistemi.
+
+## 11. Uygulama Notları ve Test Sonuçları
+- **Teknik Kararlar:**
+  - `leaflet` (`^1.9.4`) paketinin statik varlıkları doğrudan kendi sunucumuzdan (`/vendor/leaflet/*`) sunularak CSP `script-src 'self'` ve `style-src 'self'` politikası korundu; yalnızca OpenStreetMap karo görselleri (`https://tile.openstreetmap.org`) için `img-src` izni tanımlandı.
+  - Herkese açık QR profili (`GET /p/:qrToken`) mobil performans için hafif tutuldu; konum yalnızca kullanıcı `Anlık Konumumu Paylaş` butonuna tıkladığında `navigator.geolocation.getCurrentPosition` ile tek seferlik alınır (`watchPosition` kullanılmaz).
+  - `POST /p/:qrToken/location` uç noktasında katı koordinat (`-90..90`, `-180..180`), doğruluk (`0..50000` m), not uzunluğu (`<= 300`) ve IP+token hız sınırı uygulanır; mevcut `scan_logs` satırına güvenli şekilde bağlanır.
+  - Sahip haritası (`GET /map`, `GET /api/map/locations`, `GET /api/pets/:id/locations`) ve hayvan detay haritası (`GET /pets/:id`) tam oturum ve sahiplik kontrolüyle korunur; FAZ 7 Kayıp Modu ile entegre edilerek kayıp/güvende ayrımı ve `?status=lost` filtresi eklendi.
+  - Tüm konum bildirimleri arayüzde ve API yanıtında açıkça doğrulanmamış anlık tarama konumu (`unverified_finder_report`) olarak etiketlenir; sahibin mevcut konumu yalnızca tarayıcıda gösterilir ve sunucuya kaydedilmez.
+- **Test Sonuçları:** `npm test` ile 7 pakette **34/34 test** (FAZ 8 `tests/location.test.js` dahil 6 kapsamlı senaryo + FAZ 2–7 regresyon testleri) hatasız geçmiştir.

@@ -8,9 +8,9 @@ function sanitizePhoneHref(phone) {
 
 /**
  * Herkese açık hayvan profil sayfasını (QR tarama sonucu) render eder.
- * Yalnızca halka açık alanları içerir; e-posta veya gizli ayarları sızdırmaz.
+ * Yalnızca halka açık alanları içerir; e-posta, şifre veya sahibin özel konumunu sızdırmaz.
  */
-export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
+export function renderPublicPetProfilePage({ pet, ownerPhone = null, qrToken = '', scanLogId = null }) {
   const isLost = pet.status === 'lost';
   const lostSinceText = isLost && pet.lost_since ? formatTurkishDateTime(pet.lost_since) : '';
   const statusBanner = isLost
@@ -47,17 +47,23 @@ export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
   const contactHtml =
     pet.show_owner_phone && ownerPhone && cleanHrefPhone
       ? `
-        <div class="public-contact-box">
-          <h2>Sahibi ile İletişim</h2>
+        <div id="public-contact-section" class="public-contact-box" tabindex="-1">
+          <h2>Sahibi ile Doğrudan İletişim</h2>
           <a href="tel:${escapeHtml(cleanHrefPhone)}" class="${callBtnClass}">
             📞 ${isLost ? 'Hemen Sahibini Ara' : 'Sahibini Ara'} (${escapeHtml(ownerPhone)})
           </a>
+          <p id="manual-location-tip" class="field-help manual-location-tip">
+            Konum paylaşmak istemezseniz yukarıdaki telefon bağlantısıyla sahibini arayarak bulunduğunuz mahalle, cadde veya yakın bir noktayı doğrudan iletebilirsiniz.
+          </p>
         </div>
       `
       : `
-        <div class="public-contact-box public-contact-muted">
+        <div id="public-contact-section" class="public-contact-box public-contact-muted" tabindex="-1">
           <h2>Sahibi ile İletişim</h2>
           <p>Hayvan sahibi telefon numarasını herkese açık profilde paylaşmamayı tercih etmiştir.</p>
+          <p id="manual-location-tip" class="field-help manual-location-tip">
+            Konum paylaşmak istemezseniz hayvanın tasmasında yer alan başka bir iletişim bilgisini kullanabilir veya yakındaki bir veteriner kliniğinden destek alabilirsiniz.
+          </p>
         </div>
       `;
 
@@ -70,6 +76,47 @@ export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
         </div>
       `
       : '';
+
+  const locationShareHtml = qrToken
+    ? `
+      <section
+        id="location-share-card"
+        class="public-location-box ${isLost ? 'public-location-box-lost' : ''}"
+        aria-labelledby="location-share-heading"
+        data-qr-token="${escapeHtml(qrToken)}"
+        data-scan-log-id="${scanLogId ? escapeHtml(String(scanLogId)) : ''}"
+      >
+        <h2 id="location-share-heading">📍 Bulduğunuz Konumu Sahibine Bildirin <span class="optional">(İsteğe Bağlı)</span></h2>
+        <div class="location-explainer">
+          <p>
+            <strong>Neden konum izni isteniyor?</strong> Hayvanı nerede bulduğunuzu sahibinin haritada görebilmesi için yalnızca tek seferlik anlık konum alınır.
+          </p>
+          <p>
+            <strong>Canlı GPS takibi değildir:</strong> QR kod sizi sürekli takip etmez. Konumunuz yalnızca aşağıdaki butona basıp tarayıcınızdan onay verdiğinizde bir kez paylaşılır.
+          </p>
+        </div>
+        <div id="location-feedback" class="alert hidden" role="status" aria-live="polite"></div>
+        <div class="field location-note-field">
+          <label for="finderNote">Kısa Not <span class="optional">(İsteğe bağlı – ör. bulunduğunuz bina/park)</span></label>
+          <textarea
+            id="finderNote"
+            name="finderNote"
+            rows="2"
+            maxlength="300"
+            placeholder="Örn: Parkın girişindeki bankta bekliyorum, güvende."
+          ></textarea>
+        </div>
+        <div class="location-share-actions">
+          <button type="button" id="btn-share-location" class="btn ${isLost ? 'btn-emergency' : 'btn-primary'} btn-block">
+            📍 Anlık Konumumu Paylaş
+          </button>
+          <button type="button" id="btn-skip-location" class="btn btn-secondary btn-block btn-sm">
+            Konum Paylaşmadan İletişime Geç
+          </button>
+        </div>
+      </section>
+    `
+    : '';
 
   const body = `
     <article class="card public-pet-card ${isLost ? 'public-pet-card-lost' : 'public-pet-card-safe'}" data-pet-status="${escapeHtml(pet.status)}">
@@ -94,13 +141,15 @@ export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
       `
           : ''
       }
+      ${locationShareHtml}
       ${contactHtml}
     </article>
   `;
 
   return renderLayout({
     title: isLost ? `KAYIP: ${pet.name} – Acil Kimlik` : `${pet.name} – Kimlik Kartı`,
-    body
+    body,
+    extraScripts: qrToken ? ['/location.js'] : []
   });
 }
 

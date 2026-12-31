@@ -1,12 +1,13 @@
 import { escapeHtml } from '../utils/http.js';
 
-export function renderLayout({ title, body, user = null, csrfToken = '', extraScripts = [] }) {
+export function renderLayout({ title, body, user = null, csrfToken = '', extraScripts = [], extraStyles = [] }) {
   const safeTitle = escapeHtml(title);
   const csrfMeta = csrfToken ? `<meta name="csrf-token" content="${escapeHtml(csrfToken)}">` : '';
   const navLinks = user
     ? `
       <nav class="nav" aria-label="Hesap menüsü">
         <a href="/dashboard" class="nav-link">Hayvanlarım</a>
+        <a href="/map" class="nav-link">Harita</a>
         <a href="/profile" class="nav-link">Hesabım</a>
         <button type="button" id="logout-btn" class="btn btn-secondary btn-sm">Çıkış Yap</button>
       </nav>
@@ -17,6 +18,9 @@ export function renderLayout({ title, body, user = null, csrfToken = '', extraSc
         <a href="/register" class="btn btn-primary btn-sm">Kayıt Ol</a>
       </nav>
     `;
+  const stylesHtml = extraStyles
+    .map((href) => `<link rel="stylesheet" href="${escapeHtml(href)}">`)
+    .join('\n  ');
   const scriptsHtml = extraScripts
     .map((src) => `<script src="${escapeHtml(src)}" defer></script>`)
     .join('\n  ');
@@ -28,6 +32,7 @@ export function renderLayout({ title, body, user = null, csrfToken = '', extraSc
   <meta name="viewport" content="width=device-width, initial-scale=1">
   ${csrfMeta}
   <title>${safeTitle} – PatiNet</title>
+  ${stylesHtml}
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>

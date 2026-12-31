@@ -1,3 +1,4 @@
+import { classifyLocationAccuracy } from '../services/location.js';
 import { formatTurkishDateTime } from '../services/pets.js';
 import { escapeHtml } from '../utils/http.js';
 import { renderLayout } from './authPages.js';
@@ -208,7 +209,15 @@ export function renderPetFormPage({ user, csrfToken, pet = null, maxUploadSizeMb
   });
 }
 
-export function renderPetDetailPage({ user, csrfToken, pet, qrCode = null, publicUrl = '', recentScans = [] }) {
+export function renderPetDetailPage({
+  user,
+  csrfToken,
+  pet,
+  qrCode = null,
+  publicUrl = '',
+  recentScans = [],
+  locatedScans = []
+}) {
   const isLost = pet.status === 'lost';
   const lostSinceText = isLost && pet.lost_since ? formatTurkishDateTime(pet.lost_since) : '';
   const statusPanelHtml = `
@@ -321,17 +330,67 @@ export function renderPetDetailPage({ user, csrfToken, pet, qrCode = null, publi
       : `
         <ul class="scan-log-list">
           ${recentScans
-            .map(
-              (scan) => `
+            .map((scan) => {
+              const accuracy = scan.location_shared ? classifyLocationAccuracy(scan.accuracy_meters) : null;
+              const coordText =
+                scan.location_shared && scan.latitude !== null && scan.longitude !== null
+                  ? `<div class="scan-log-meta">📍 ${escapeHtml(String(scan.latitude))}, ${escapeHtml(String(scan.longitude))} • ${escapeHtml(accuracy.label)}</div>`
+                  : '';
+              const noteText = scan.finder_note
+                ? `<div class="scan-log-note"><strong>Bulan kişi notu:</strong> ${escapeHtml(scan.finder_note)}</div>`
+                : '';
+              const focusBtn = scan.location_shared
+                ? `<button type="button" class="btn btn-secondary btn-sm js-focus-location" data-location-id="${scan.id}">🗺️ Haritada Göster</button>`
+                : '';
+              return `
             <li class="scan-log-item">
-              <span class="scan-log-time">${escapeHtml(scan.scanned_at)}</span>
-              <span class="scan-log-badge">${scan.location_shared ? '📍 Konum paylaşıldı' : '📱 Profil görüntülendi'}</span>
+              <div class="scan-log-main">
+                <div class="scan-log-row">
+                  <span class="scan-log-time">${escapeHtml(formatTurkishDateTime(scan.scanned_at) || scan.scanned_at)}</span>
+                  <span class="scan-log-badge">${scan.location_shared ? '📍 Konum paylaşıldı' : '📱 Profil görüntülendi'}</span>
+                </div>
+                ${coordText}
+                ${noteText}
+              </div>
+              ${focusBtn}
             </li>
-          `
-            )
+          `;
+            })
             .join('')}
         </ul>
       `;
+
+  const mapSectionHtml = `
+    <section class="card pet-map-card" aria-labelledby="pet-map-heading">
+      <div class="status-panel-header">
+        <div>
+          <h2 id="pet-map-heading" class="section-title">Tarama Konumları Haritası</h2>
+          <p class="card-subtitle">
+            Bulan kişinin açık tarayıcı izniyle paylaştığı son tarama konumları burada işaretlenir (canlı GPS değildir).
+          </p>
+        </div>
+        <a href="/map" class="btn btn-secondary btn-sm">Tüm Haritayı Aç</a>
+      </div>
+      <div id="map-error" class="alert alert-error hidden" role="alert"></div>
+      <div id="map-loading" class="map-loading" role="status" aria-live="polite">Harita yükleniyor…</div>
+      ${
+        locatedScans.length === 0
+          ? '<p class="field-help map-empty-inline">Bu hayvan için henüz paylaşılmış bir tarama konumu bulunmuyor.</p>'
+          : ''
+      }
+      <div
+        id="patinet-map"
+        class="patinet-map patinet-map-detail"
+        role="region"
+        aria-label="${escapeHtml(pet.name)} paylaşılan tarama konumları haritası"
+        data-endpoint="/api/pets/${pet.id}/locations"
+        data-mode="pet-detail"
+      ></div>
+      <p class="field-help map-source-note">
+        ℹ️ İşaretçiler bulan kişilerin paylaştığı doğrulanmamış anlık tarama konumlarıdır; yalnızca sizin hesabınızda görünür.
+      </p>
+    </section>
+  `;
 
   const body = `
     <div id="dashboard-feedback" class="alert hidden" role="alert" aria-live="polite"></div>
@@ -377,6 +436,7 @@ export function renderPetDetailPage({ user, csrfToken, pet, qrCode = null, publi
     </section>
     ${statusPanelHtml}
     ${qrSectionHtml}
+    ${mapSectionHtml}
     <section class="card scan-logs-card" aria-labelledby="scan-logs-heading">
       <h2 id="scan-logs-heading" class="section-title">Son QR Taramaları</h2>
       ${scanListHtml}
@@ -388,7 +448,8 @@ export function renderPetDetailPage({ user, csrfToken, pet, qrCode = null, publi
     body,
     user,
     csrfToken,
-    extraScripts: ['/pets.js']
+    extraStyles: ['/vendor/leaflet/leaflet.css'],
+    extraScripts: ['/vendor/leaflet/leaflet.js', '/pets.js', '/map.js']
   });
 }
 

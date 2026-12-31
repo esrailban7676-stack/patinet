@@ -42,10 +42,12 @@ body {
 
 .header-inner {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   min-height: 64px;
-  gap: 1rem;
+  padding: 0.4rem 0;
+  gap: 0.75rem 1rem;
 }
 
 .brand {
@@ -57,8 +59,9 @@ body {
 
 .nav {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.5rem 0.75rem;
 }
 
 .nav-link {
@@ -938,4 +941,363 @@ body {
   white-space: pre-wrap;
   font-size: 1rem;
   line-height: 1.55;
+}
+
+/* FAZ 8: Konum Paylaşımı ve Leaflet / OpenStreetMap Haritası */
+.alert-info {
+  background: #eff6ff;
+  color: #1e40af;
+  border-color: #bfdbfe;
+}
+
+.public-location-box {
+  margin-top: 1.25rem;
+  padding: 1.1rem;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+}
+
+.public-location-box-lost {
+  background: #fff7f7;
+  border-color: #fca5a5;
+}
+
+.public-location-box h2 {
+  margin: 0 0 0.65rem;
+  font-size: 1.05rem;
+}
+
+.location-explainer {
+  font-size: 0.92rem;
+  color: var(--text);
+  margin-bottom: 0.9rem;
+}
+
+.location-explainer p {
+  margin: 0 0 0.45rem;
+}
+
+.location-explainer p:last-child {
+  margin-bottom: 0;
+}
+
+.location-note-field {
+  margin-bottom: 0.85rem;
+}
+
+.location-share-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.manual-location-tip {
+  margin: 0.65rem 0 0;
+}
+
+.public-contact-highlight {
+  padding: 1rem;
+  border-radius: 10px;
+  background: #f0fdfa;
+  border: 2px solid var(--primary);
+  outline: none;
+}
+
+.map-summary-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.summary-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.75rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.summary-pill-lost {
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+}
+
+.map-privacy-notice {
+  margin-bottom: 1.25rem;
+}
+
+.map-card,
+.map-list-card,
+.pet-map-card {
+  margin-top: 1.25rem;
+}
+
+.map-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.map-filter-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.map-geo-help {
+  margin: 0 0 0.85rem;
+}
+
+.map-loading {
+  padding: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+  background: #f3f4f6;
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 500;
+  text-align: center;
+}
+
+.patinet-map {
+  width: 100%;
+  height: 360px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #e5e7eb;
+  z-index: 1;
+}
+
+.patinet-map-detail {
+  height: 320px;
+}
+
+@media (min-width: 720px) {
+  .patinet-map {
+    height: 440px;
+  }
+  .patinet-map-detail {
+    height: 360px;
+  }
+}
+
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 0.85rem;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend-dot-lost {
+  background: #b91c1c;
+}
+
+.legend-dot-safe {
+  background: #047857;
+}
+
+.legend-dot-user {
+  background: #1d4ed8;
+}
+
+.map-empty-inline {
+  margin: 0 0 0.75rem;
+}
+
+.map-source-note {
+  margin: 0.75rem 0 0;
+}
+
+.patinet-map-pin-wrapper {
+  background: transparent;
+  border: none;
+}
+
+.patinet-map-pin {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.patinet-map-pin-lost {
+  background: #b91c1c;
+  color: #ffffff;
+}
+
+.patinet-map-pin-safe {
+  background: #047857;
+  color: #ffffff;
+}
+
+.patinet-map-pin-user {
+  width: 22px;
+  height: 22px;
+  background: #1d4ed8;
+  color: #ffffff;
+  font-size: 0.7rem;
+}
+
+.map-popup {
+  font-size: 0.9rem;
+  line-height: 1.4;
+}
+
+.map-popup-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.map-popup-line {
+  margin: 0.2rem 0;
+}
+
+.map-popup-note {
+  margin: 0.4rem 0;
+  padding: 0.35rem 0.5rem;
+  background: #f8fafc;
+  border-left: 3px solid var(--primary);
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+
+.map-popup-disclaimer {
+  margin: 0.4rem 0 0.25rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.map-popup-link {
+  display: inline-block;
+  margin-top: 0.35rem;
+  font-weight: 600;
+  color: var(--primary);
+}
+
+.location-list {
+  list-style: none;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.location-item {
+  padding: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+
+.location-item-lost {
+  border-left: 4px solid #b91c1c;
+  background: #fffafa;
+}
+
+.location-item-safe {
+  border-left: 4px solid #047857;
+}
+
+.location-item-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.location-item-title-group {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.location-item-pet {
+  font-size: 1.05rem;
+}
+
+.location-item-time {
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.location-item-meta {
+  margin: 0 0 0.4rem;
+  font-size: 0.92rem;
+}
+
+.location-item-note {
+  margin: 0 0 0.4rem;
+  font-size: 0.94rem;
+  white-space: pre-wrap;
+}
+
+.location-item-disclaimer {
+  margin: 0 0 0.65rem;
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
+.location-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.scan-log-main {
+  flex: 1;
+  min-width: 200px;
+}
+
+.scan-log-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.scan-log-meta {
+  font-size: 0.86rem;
+  color: var(--muted);
+  margin-top: 0.25rem;
+}
+
+.scan-log-note {
+  font-size: 0.9rem;
+  margin-top: 0.25rem;
+  white-space: pre-wrap;
 }
