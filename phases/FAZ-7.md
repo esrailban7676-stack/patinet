@@ -19,11 +19,11 @@ Hayvan sahiplerinin tek tuşla hayvanlarını **Güvende** veya **Kayıp** modun
 - Herkese açık QR profilinde **Kayıp** modu için dikkat çekici acil durum görünümü, **Güvende** modu için ise hayvanın kayıp olmadığını açıkça belirten sakin görünüm tasarlamak
 
 ## 5. TODO Listesi
-- [ ] `POST /pets/:id/status` uç noktasını sahiplik doğrulamasıyla uygula
-- [ ] Kayıp moduna geçişte `lost_since` ve `lost_note` alanlarını kaydet, Güvende modunda temizle
-- [ ] Yönetim panelinde tek tuşla Güvende/Kayıp değiştirme arayüzünü yap
-- [ ] Herkese açık QR profilinde Kayıp modu uyarı bannerını ve Güvende modu bilgilendirmesini tasarla
-- [ ] Yetkisiz durum değişikliği ve durum geçişi testlerini yaz
+- [x] `POST /pets/:id/status` uç noktasını sahiplik doğrulamasıyla uygula
+- [x] Kayıp moduna geçişte `lost_since` ve `lost_note` alanlarını kaydet, Güvende modunda temizle
+- [x] Yönetim panelinde tek tuşla Güvende/Kayıp değiştirme arayüzünü yap
+- [x] Herkese açık QR profilinde Kayıp modu uyarı bannerını ve Güvende modu bilgilendirmesini tasarla
+- [x] Yetkisiz durum değişikliği ve durum geçişi testlerini yaz
 
 ## 6. Tamamlanma Kriterleri
 - Yetkili sahip tek tıkla durumu değiştirebilmeli ve değişiklik QR profiline anında yansımalıdır.

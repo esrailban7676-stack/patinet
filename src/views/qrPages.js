@@ -1,3 +1,4 @@
+import { formatTurkishDateTime } from '../services/pets.js';
 import { escapeHtml } from '../utils/http.js';
 import { renderLayout } from './authPages.js';
 
@@ -11,22 +12,28 @@ function sanitizePhoneHref(phone) {
  */
 export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
   const isLost = pet.status === 'lost';
+  const lostSinceText = isLost && pet.lost_since ? formatTurkishDateTime(pet.lost_since) : '';
   const statusBanner = isLost
     ? `
-      <div class="public-status-banner public-status-lost" role="status">
-        <span class="public-status-icon" aria-hidden="true">⚠️</span>
-        <div>
-          <strong>KAYIP İLANI</strong>
-          <p>Bu hayvan kayıp olarak işaretlenmiştir. Lütfen aşağıdaki bilgilerle sahibine ulaşın.</p>
+      <div class="public-status-banner public-status-lost" role="alert" aria-live="assertive">
+        <span class="public-status-icon" aria-hidden="true">🚨</span>
+        <div class="public-status-content">
+          <strong class="public-status-title">ACİL: KAYIP HAYVAN</strong>
+          <p>Bu hayvan şu anda <strong>KAYIP</strong> olarak işaretlenmiştir. Lütfen güvende tutun ve aşağıdaki iletişim bilgileriyle hemen sahibine ulaşın.</p>
+          ${
+            lostSinceText
+              ? `<p class="public-lost-since">Kayıp bildirim zamanı: ${escapeHtml(lostSinceText)}</p>`
+              : ''
+          }
         </div>
       </div>
     `
     : `
-      <div class="public-status-banner public-status-safe" role="status">
+      <div class="public-status-banner public-status-safe" role="status" aria-live="polite">
         <span class="public-status-icon" aria-hidden="true">✅</span>
-        <div>
-          <strong>GÜVENDE</strong>
-          <p>Bu hayvan şu an güvende görünmektedir. İhtiyaç halinde sahibine ulaşabilirsiniz.</p>
+        <div class="public-status-content">
+          <strong class="public-status-title">GÜVENDE — KAYIP DEĞİL</strong>
+          <p>Bu hayvan şu anda kayıp olarak işaretlenmemiştir ve güvende görünmektedir. Bir sorun olduğunu düşünüyorsanız sahibine ulaşabilirsiniz.</p>
         </div>
       </div>
     `;
@@ -36,13 +43,14 @@ export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
     : `<div class="public-pet-photo pet-photo-placeholder" aria-hidden="true">🐾</div>`;
 
   const cleanHrefPhone = ownerPhone ? sanitizePhoneHref(ownerPhone) : '';
+  const callBtnClass = isLost ? 'btn btn-emergency btn-block public-call-btn' : 'btn btn-primary btn-block public-call-btn';
   const contactHtml =
     pet.show_owner_phone && ownerPhone && cleanHrefPhone
       ? `
         <div class="public-contact-box">
           <h2>Sahibi ile İletişim</h2>
-          <a href="tel:${escapeHtml(cleanHrefPhone)}" class="btn btn-primary btn-block public-call-btn">
-            📞 Sahibini Ara (${escapeHtml(ownerPhone)})
+          <a href="tel:${escapeHtml(cleanHrefPhone)}" class="${callBtnClass}">
+            📞 ${isLost ? 'Hemen Sahibini Ara' : 'Sahibini Ara'} (${escapeHtml(ownerPhone)})
           </a>
         </div>
       `
@@ -56,15 +64,15 @@ export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
   const lostNoteHtml =
     isLost && pet.lost_note
       ? `
-        <div class="public-lost-note">
-          <h2>Kayıp Notu</h2>
-          <p>${escapeHtml(pet.lost_note)}</p>
+        <div class="public-lost-note" aria-label="Sahibinin kayıp notu">
+          <h2>📝 Sahibinin Kayıp Notu</h2>
+          <p class="public-lost-note-text">${escapeHtml(pet.lost_note)}</p>
         </div>
       `
       : '';
 
   const body = `
-    <article class="card public-pet-card">
+    <article class="card public-pet-card ${isLost ? 'public-pet-card-lost' : 'public-pet-card-safe'}" data-pet-status="${escapeHtml(pet.status)}">
       ${statusBanner}
       <div class="public-pet-header">
         ${photoHtml}
@@ -91,7 +99,7 @@ export function renderPublicPetProfilePage({ pet, ownerPhone = null }) {
   `;
 
   return renderLayout({
-    title: `${pet.name} – Kimlik Kartı`,
+    title: isLost ? `KAYIP: ${pet.name} – Acil Kimlik` : `${pet.name} – Kimlik Kartı`,
     body
   });
 }

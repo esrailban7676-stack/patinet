@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import { petsRepo, scanLogsRepo } from '../db/index.js';
 import { requireAuth, requireCsrf, requirePetOwner } from '../middleware/auth.js';
-import { PetValidationError, validatePetInput } from '../services/pets.js';
+import { PetValidationError, validatePetInput, validatePetStatusInput } from '../services/pets.js';
 import { buildPublicQrUrl, ensureQrForPet } from '../services/qr.js';
 import {
   UploadError,
@@ -277,6 +277,35 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
       }
       return true;
     }
+  }
+
+  // API: Hayvan Durumu Güncelleme (Güvende ↔ Kayıp) - POST /pets/:id/status ve /api/pets/:id/status
+  const statusMatch = pathname.match(/^\/(?:api\/)?pets\/([^/]+)\/status$/);
+  if (method === 'POST' && statusMatch) {
+    const auth = requireAuth(req, res, db, config);
+    if (!auth) return true;
+
+    const body = await readRequestBody(req);
+    if (!requireCsrf(req, res, auth.session, body._csrf)) return true;
+
+    const pet = requirePetOwner(res, db, auth.user, statusMatch[1]);
+    if (!pet) return true;
+
+    try {
+      const validated = validatePetStatusInput(body);
+      const updated = petsRepo.updateStatus(db, pet.id, validated);
+      sendJson(res, 200, {
+        pet: updated,
+        message:
+          updated.status === 'lost'
+            ? `${updated.name} Kayıp moduna alındı. QR profili acil durum görünümüne geçti.`
+            : `${updated.name} Güvende olarak işaretlendi. Kayıp ilanı kapatıldı.`
+      });
+    } catch (err) {
+      if (handlePetError(res, err)) return true;
+      throw err;
+    }
+    return true;
   }
 
   // API: Hayvan Detay, Güncelleme ve Silme (+ /pets/:id mutasyon uyumluluğu)

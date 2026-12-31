@@ -11,6 +11,113 @@
     box.className = 'alert ' + (isError ? 'alert-error' : 'alert-success');
   }
 
+  const STATUS_FEEDBACK_KEY = 'patinet_status_feedback';
+
+  async function updatePetStatus(petId, status, lostNote) {
+    const payload = {
+      _csrf: getCsrfToken(),
+      status
+    };
+    if (status === 'lost' && typeof lostNote === 'string') {
+      payload.lostNote = lostNote;
+    }
+
+    const res = await fetch(`/pets/${petId}/status`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-csrf-token': getCsrfToken()
+      },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      throw new Error(data.error || 'Durum güncellenemedi.');
+    }
+    return data;
+  }
+
+  function renderSavedStatusFeedback() {
+    const box = document.getElementById('dashboard-feedback');
+    if (!box) return;
+    let raw = null;
+    try {
+      raw = window.sessionStorage.getItem(STATUS_FEEDBACK_KEY);
+      if (raw) {
+        window.sessionStorage.removeItem(STATUS_FEEDBACK_KEY);
+      }
+    } catch {
+      return;
+    }
+    if (!raw) return;
+
+    let info;
+    try {
+      info = JSON.parse(raw);
+    } catch {
+      return;
+    }
+    if (!info || !info.message) return;
+
+    box.textContent = '';
+    box.className = 'alert alert-feedback-row ' + (info.isLost ? 'alert-warning' : 'alert-success');
+
+    const msgSpan = document.createElement('span');
+    msgSpan.textContent = info.message;
+    box.appendChild(msgSpan);
+
+    if (info.undoPetId && info.undoStatus) {
+      const undoBtn = document.createElement('button');
+      undoBtn.type = 'button';
+      undoBtn.className = 'btn btn-secondary btn-sm js-undo-status';
+      undoBtn.textContent = info.undoStatus === 'safe' ? 'Yanlışlıkla Bastım – Güvende Yap' : 'Geri Al';
+      undoBtn.dataset.petId = String(info.undoPetId);
+      undoBtn.dataset.nextStatus = String(info.undoStatus);
+      box.appendChild(undoBtn);
+    }
+  }
+
+  renderSavedStatusFeedback();
+
+  const statusForm = document.getElementById('pet-status-form');
+  if (statusForm) {
+    statusForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const petId = statusForm.dataset.petId;
+      const currentStatus = statusForm.dataset.currentStatus;
+      const lostNote = statusForm.lostNote ? statusForm.lostNote.value.trim() : '';
+
+      if (lostNote.length > 500) {
+        showBox('dashboard-feedback', 'Kayıp notu en fazla 500 karakter olabilir.', true);
+        return;
+      }
+
+      try {
+        const data = await updatePetStatus(petId, 'lost', lostNote);
+        const message =
+          currentStatus === 'lost'
+            ? 'Kayıp notu güncellendi ve QR profiline yansıtıldı.'
+            : data.message || 'Hayvan Kayıp moduna alındı.';
+        try {
+          window.sessionStorage.setItem(
+            STATUS_FEEDBACK_KEY,
+            JSON.stringify({
+              message,
+              isLost: true,
+              undoPetId: currentStatus === 'safe' ? petId : null,
+              undoStatus: currentStatus === 'safe' ? 'safe' : null
+            })
+          );
+        } catch {
+          // sessionStorage erişilemezse sessizce devam et
+        }
+        window.location.reload();
+      } catch (err) {
+        showBox('dashboard-feedback', err.message, true);
+      }
+    });
+  }
+
   const petForm = document.getElementById('pet-form');
   if (petForm) {
     petForm.addEventListener('submit', async (e) => {
@@ -127,6 +234,36 @@
   });
 
   document.addEventListener('click', async (e) => {
+    const statusToggleBtn = e.target.closest('.js-toggle-status, .js-detail-status-safe, .js-undo-status');
+    if (statusToggleBtn) {
+      const petId = statusToggleBtn.dataset.petId;
+      const nextStatus = statusToggleBtn.dataset.nextStatus || 'safe';
+      const isUndo = statusToggleBtn.classList.contains('js-undo-status');
+
+      statusToggleBtn.disabled = true;
+      try {
+        const data = await updatePetStatus(petId, nextStatus);
+        try {
+          window.sessionStorage.setItem(
+            STATUS_FEEDBACK_KEY,
+            JSON.stringify({
+              message: data.message || 'Durum güncellendi.',
+              isLost: nextStatus === 'lost',
+              undoPetId: !isUndo && nextStatus === 'lost' ? petId : null,
+              undoStatus: !isUndo && nextStatus === 'lost' ? 'safe' : null
+            })
+          );
+        } catch {
+          // sessionStorage erişilemezse sessizce devam et
+        }
+        window.location.reload();
+      } catch (err) {
+        statusToggleBtn.disabled = false;
+        showBox('dashboard-feedback', err.message, true);
+      }
+      return;
+    }
+
     const printBtn = e.target.closest('.js-print-qr');
     if (printBtn) {
       window.print();

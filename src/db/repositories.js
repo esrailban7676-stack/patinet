@@ -145,7 +145,7 @@ export const petsRepo = {
     const stmt = db.prepare(`
       UPDATE pets
       SET status = ?,
-          lost_since = CASE WHEN ? = 'lost' THEN CURRENT_TIMESTAMP ELSE NULL END,
+          lost_since = CASE WHEN ? = 'lost' THEN COALESCE(lost_since, CURRENT_TIMESTAMP) ELSE NULL END,
           lost_note = CASE WHEN ? = 'lost' THEN ? ELSE NULL END,
           updated_at = CURRENT_TIMESTAMP
       WHERE id = ?

@@ -62,3 +62,55 @@ export function validatePetInput(raw = {}) {
     showOwnerPhone
   };
 }
+
+const VALID_STATUSES = new Set(['safe', 'lost']);
+
+/**
+ * Hayvan durumu (safe/lost) ve kayıp notu güncelleme girdisini doğrular.
+ */
+export function validatePetStatusInput(raw = {}) {
+  const status = typeof raw.status === 'string' ? raw.status.trim().toLowerCase() : '';
+  if (!VALID_STATUSES.has(status)) {
+    throw new PetValidationError("Geçersiz durum değeri. Yalnızca 'safe' (Güvende) veya 'lost' (Kayıp) seçilebilir.");
+  }
+
+  if (status === 'safe') {
+    return {
+      status: 'safe',
+      lostNote: null
+    };
+  }
+
+  const lostNote = cleanOptionalText(raw.lostNote ?? raw.lost_note, 'Kayıp notu', 500);
+  return {
+    status: 'lost',
+    lostNote
+  };
+}
+
+/**
+ * SQLite UTC zaman damgasını (YYYY-MM-DD HH:MM:SS) okunaklı Türkçe tarih/saat metnine çevirir.
+ */
+export function formatTurkishDateTime(sqliteTimestamp) {
+  if (!sqliteTimestamp || typeof sqliteTimestamp !== 'string') {
+    return '';
+  }
+  const normalized = sqliteTimestamp.includes('T')
+    ? sqliteTimestamp
+    : `${sqliteTimestamp.replace(' ', 'T')}Z`;
+  const date = new Date(normalized);
+  if (Number.isNaN(date.getTime())) {
+    return sqliteTimestamp;
+  }
+  try {
+    return new Intl.DateTimeFormat('tr-TR', {
+      day: '2-digit',
+      month: 'long',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit'
+    }).format(date);
+  } catch {
+    return sqliteTimestamp;
+  }
+}

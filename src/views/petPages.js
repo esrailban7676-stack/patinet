@@ -1,9 +1,10 @@
+import { formatTurkishDateTime } from '../services/pets.js';
 import { escapeHtml } from '../utils/http.js';
 import { renderLayout } from './authPages.js';
 
 function renderStatusBadge(status) {
   if (status === 'lost') {
-    return '<span class="status-badge status-lost" aria-label="Durum: Kayıp">⚠️ Kayıp</span>';
+    return '<span class="status-badge status-lost" aria-label="Durum: Kayıp">🚨 KAYIP</span>';
   }
   return '<span class="status-badge status-safe" aria-label="Durum: Güvende">✅ Güvende</span>';
 }
@@ -27,9 +28,44 @@ export function renderDashboardPage({ user, csrfToken, pets = [] }) {
     `
       : `<div class="pet-grid">
         ${pets
-          .map(
-            (pet) => `
-          <article class="card pet-card" data-pet-id="${pet.id}">
+          .map((pet) => {
+            const isLost = pet.status === 'lost';
+            const lostSinceText = isLost && pet.lost_since ? formatTurkishDateTime(pet.lost_since) : '';
+            const lostBoxHtml = isLost
+              ? `
+                <div class="pet-card-lost-box" role="status">
+                  <div class="pet-card-lost-heading">🚨 Kayıp Modu Aktif</div>
+                  ${lostSinceText ? `<div class="pet-card-lost-since">Kayıp zamanı: ${escapeHtml(lostSinceText)}</div>` : ''}
+                  ${pet.lost_note ? `<p class="pet-card-lost-note">${escapeHtml(pet.lost_note)}</p>` : ''}
+                </div>
+              `
+              : '';
+            const statusToggleBtn = isLost
+              ? `
+                <button
+                  type="button"
+                  class="btn btn-safe btn-block btn-sm js-toggle-status"
+                  data-pet-id="${pet.id}"
+                  data-pet-name="${escapeHtml(pet.name)}"
+                  data-next-status="safe"
+                >
+                  ✅ Güvende Moduna Al (Bulundu)
+                </button>
+              `
+              : `
+                <button
+                  type="button"
+                  class="btn btn-emergency btn-block btn-sm js-toggle-status"
+                  data-pet-id="${pet.id}"
+                  data-pet-name="${escapeHtml(pet.name)}"
+                  data-next-status="lost"
+                >
+                  🚨 Kayıp Moduna Al
+                </button>
+              `;
+
+            return `
+          <article class="card pet-card${isLost ? ' pet-card-lost' : ''}" data-pet-id="${pet.id}" data-pet-status="${escapeHtml(pet.status)}">
             <div class="pet-card-media">
               ${renderPetPhoto(pet, 'pet-card-img')}
               ${renderStatusBadge(pet.status)}
@@ -39,7 +75,11 @@ export function renderDashboardPage({ user, csrfToken, pets = [] }) {
               <p class="pet-card-meta">
                 ${escapeHtml(pet.species)}${pet.breed ? ` • ${escapeHtml(pet.breed)}` : ''}${pet.age_text ? ` • ${escapeHtml(pet.age_text)}` : ''}
               </p>
+              ${lostBoxHtml}
               ${pet.description ? `<p class="pet-card-desc">${escapeHtml(pet.description)}</p>` : ''}
+            </div>
+            <div class="pet-card-status-action">
+              ${statusToggleBtn}
             </div>
             <div class="pet-card-actions">
               <a href="/pets/${pet.id}" class="btn btn-secondary btn-sm">Detay</a>
@@ -47,8 +87,8 @@ export function renderDashboardPage({ user, csrfToken, pets = [] }) {
               <button type="button" class="btn btn-danger btn-sm js-delete-pet" data-pet-id="${pet.id}" data-pet-name="${escapeHtml(pet.name)}">Sil</button>
             </div>
           </article>
-        `
-          )
+        `;
+          })
           .join('')}
       </div>`;
 
@@ -169,6 +209,71 @@ export function renderPetFormPage({ user, csrfToken, pet = null, maxUploadSizeMb
 }
 
 export function renderPetDetailPage({ user, csrfToken, pet, qrCode = null, publicUrl = '', recentScans = [] }) {
+  const isLost = pet.status === 'lost';
+  const lostSinceText = isLost && pet.lost_since ? formatTurkishDateTime(pet.lost_since) : '';
+  const statusPanelHtml = `
+    <section class="card status-panel-card ${isLost ? 'status-panel-lost' : 'status-panel-safe'}" aria-labelledby="status-panel-heading">
+      <div class="status-panel-header">
+        <div>
+          <h2 id="status-panel-heading" class="section-title">Güvende / Kayıp Modu Yönetimi</h2>
+          <p class="card-subtitle">
+            ${
+              isLost
+                ? 'Bu hayvan şu anda KAYIP modundadır. Herkese açık QR profili acil durum uyarısı göstermektedir.'
+                : 'Bu hayvan şu anda GÜVENDE modundadır. Tek tuşla kayıp moduna geçebilir veya istediğiniz zaman geri alabilirsiniz.'
+            }
+          </p>
+        </div>
+        ${renderStatusBadge(pet.status)}
+      </div>
+      ${
+        isLost && lostSinceText
+          ? `<p class="status-panel-meta"><strong>Kayıp bildirim zamanı:</strong> ${escapeHtml(lostSinceText)}</p>`
+          : ''
+      }
+      <form
+        id="pet-status-form"
+        class="form"
+        data-pet-id="${pet.id}"
+        data-pet-name="${escapeHtml(pet.name)}"
+        data-current-status="${escapeHtml(pet.status)}"
+        novalidate
+      >
+        <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+        <div class="field">
+          <label for="lostNote">Kayıp Notu <span class="optional">(İsteğe bağlı – kayıp modunda QR profilinde görünür)</span></label>
+          <textarea
+            id="lostNote"
+            name="lostNote"
+            rows="3"
+            maxlength="500"
+            placeholder="Örn: En son Moda Parkı civarında görüldü. Ürkek olabilir, lütfen adıyla seslenip yaklaşın."
+          >${isLost && pet.lost_note ? escapeHtml(pet.lost_note) : ''}</textarea>
+          <small class="field-help">En fazla 500 karakter. Güvende moduna döndüğünüzde kayıp notu ve tarihi otomatik temizlenir.</small>
+        </div>
+        <div class="status-panel-actions">
+          ${
+            isLost
+              ? `
+                <button
+                  type="button"
+                  class="btn btn-safe js-detail-status-safe"
+                  data-pet-id="${pet.id}"
+                  data-pet-name="${escapeHtml(pet.name)}"
+                >
+                  ✅ Güvende Moduna Al (Bulundu)
+                </button>
+                <button type="submit" class="btn btn-secondary">Kayıp Notunu Güncelle</button>
+              `
+              : `
+                <button type="submit" class="btn btn-emergency">🚨 Tek Tuşla Kayıp Moduna Al</button>
+              `
+          }
+        </div>
+      </form>
+    </section>
+  `;
+
   const qrSectionHtml = qrCode
     ? `
     <section class="card qr-panel-card" aria-labelledby="qr-panel-heading">
@@ -270,6 +375,7 @@ export function renderPetDetailPage({ user, csrfToken, pet, qrCode = null, publi
         </div>
       </div>
     </section>
+    ${statusPanelHtml}
     ${qrSectionHtml}
     <section class="card scan-logs-card" aria-labelledby="scan-logs-heading">
       <h2 id="scan-logs-heading" class="section-title">Son QR Taramaları</h2>
