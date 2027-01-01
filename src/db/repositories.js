@@ -259,6 +259,22 @@ export const petsRepo = {
     return this.findById(db, petId);
   },
 
+  updatePhoneVisibility(db, id, showOwnerPhone) {
+    const petId = requirePositiveId(id, 'id');
+    const result = db
+      .prepare(`
+        UPDATE pets
+        SET show_owner_phone = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `)
+      .run(toFlag(showOwnerPhone, 1), petId);
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findById(db, petId);
+  },
+
   deleteById(db, id) {
     const petId = requirePositiveId(id, 'id');
     const result = db.prepare('DELETE FROM pets WHERE id = ?').run(petId);
@@ -362,11 +378,87 @@ export const emergencyContactsRepo = {
     return db.prepare('SELECT * FROM emergency_contacts WHERE id = ?').get(contactId) || null;
   },
 
+  findByIdAndPetId(db, id, petId) {
+    const contactId = requirePositiveId(id, 'id');
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    return (
+      db
+        .prepare('SELECT * FROM emergency_contacts WHERE id = ? AND pet_id = ?')
+        .get(contactId, cleanPetId) || null
+    );
+  },
+
   listByPetId(db, petId) {
     const cleanPetId = requirePositiveId(petId, 'petId');
     return db
       .prepare('SELECT * FROM emergency_contacts WHERE pet_id = ? ORDER BY id ASC')
       .all(cleanPetId);
+  },
+
+  listPublicByPetId(db, petId) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    return db
+      .prepare(`
+        SELECT *
+        FROM emergency_contacts
+        WHERE pet_id = ?
+          AND is_public_on_qr = 1
+        ORDER BY CASE WHEN contact_type = 'emergency' THEN 0 ELSE 1 END, id ASC
+      `)
+      .all(cleanPetId);
+  },
+
+  countByPetId(db, petId) {
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const row = db
+      .prepare('SELECT COUNT(*) AS count FROM emergency_contacts WHERE pet_id = ?')
+      .get(cleanPetId);
+    return Number(row?.count || 0);
+  },
+
+  updateById(db, id, petId, { contactType, name, phone, clinicOrNote = null, isPublicOnQr = 1 }) {
+    const contactId = requirePositiveId(id, 'id');
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    if (!VALID_CONTACT_TYPES.has(contactType)) {
+      throw new Error("Geçersiz alan: contactType yalnızca 'emergency' veya 'vet' olabilir.");
+    }
+    const cleanName = requireNonEmptyString(name, 'name');
+    const cleanPhone = requireNonEmptyString(phone, 'phone');
+
+    const result = db
+      .prepare(`
+        UPDATE emergency_contacts
+        SET contact_type = ?,
+            name = ?,
+            phone = ?,
+            clinic_or_note = ?,
+            is_public_on_qr = ?
+        WHERE id = ?
+          AND pet_id = ?
+      `)
+      .run(
+        contactType,
+        cleanName,
+        cleanPhone,
+        optionalString(clinicOrNote),
+        toFlag(isPublicOnQr, 1),
+        contactId,
+        cleanPetId
+      );
+
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findByIdAndPetId(db, contactId, cleanPetId);
+  },
+
+  deleteById(db, id, petId) {
+    const contactId = requirePositiveId(id, 'id');
+    const cleanPetId = requirePositiveId(petId, 'petId');
+    const result = db
+      .prepare('DELETE FROM emergency_contacts WHERE id = ? AND pet_id = ?')
+      .run(contactId, cleanPetId);
+    return result.changes > 0;
   }
 };
 

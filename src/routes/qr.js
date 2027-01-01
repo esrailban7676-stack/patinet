@@ -1,5 +1,6 @@
-import { petsRepo, qrCodesRepo, scanLogsRepo, usersRepo } from '../db/index.js';
+import { emergencyContactsRepo, petsRepo, qrCodesRepo, scanLogsRepo, usersRepo } from '../db/index.js';
 import { requireAuth, requireCsrf, requirePetOwner } from '../middleware/auth.js';
+import { buildPublicContactOptions, buildPublicQrProfilePayload } from '../services/contacts.js';
 import {
   buildPublicQrUrl,
   ensureQrForPet,
@@ -24,6 +25,22 @@ function parseActiveFlag(value, fallback = true) {
   return !(normalized === '' || normalized === '0' || normalized === 'false' || normalized === 'off' || normalized === 'no');
 }
 
+function wantsJsonResponse(req, url) {
+  if (url.searchParams.get('format') === 'json') {
+    return true;
+  }
+  const accept = (req.headers?.accept || '').toLowerCase();
+  return accept.includes('application/json') && !accept.includes('text/html') && !accept.includes('*/*');
+}
+
+function decodeQrTokenParam(rawParam) {
+  try {
+    return decodeURIComponent(rawParam).trim();
+  } catch {
+    return '';
+  }
+}
+
 /**
  * Herkese açık QR profili, QR indirme/yazdırma ve QR yönetim rotalarını işler.
  */
@@ -31,36 +48,77 @@ export async function handleQrRoutes(req, res, url, { db, config, telegramClient
   const { pathname } = url;
   const method = req.method;
 
-  // Herkese açık hayvan profili: GET /p/:qrToken
-  const publicMatch = pathname.match(/^\/p\/([^/]+)$/);
-  if (method === 'GET' && publicMatch) {
+  // Herkese açık QR profili JSON uç noktası: GET /api/p/:qrToken
+  const publicApiMatch = pathname.match(/^\/api\/p\/([^/]+)$/);
+  if (method === 'GET' && publicApiMatch) {
     res.setHeader('Cache-Control', 'no-store');
-    let qrToken = '';
-    try {
-      qrToken = decodeURIComponent(publicMatch[1]).trim();
-    } catch {
-      sendHtml(res, 404, renderInvalidQrPage());
-      return true;
-    }
-
+    const qrToken = decodeQrTokenParam(publicApiMatch[1]);
     if (!qrToken) {
-      sendHtml(res, 404, renderInvalidQrPage());
+      sendJson(res, 404, { error: 'QR kod geçersiz veya devre dışı.' });
       return true;
     }
 
     const qrCode = qrCodesRepo.findByToken(db, qrToken);
     if (!qrCode || !qrCode.is_active) {
-      sendHtml(res, 404, renderInvalidQrPage());
+      sendJson(res, 404, { error: 'QR kod geçersiz veya devre dışı.' });
       return true;
     }
 
     const pet = petsRepo.findById(db, qrCode.pet_id);
     if (!pet) {
-      sendHtml(res, 404, renderInvalidQrPage());
+      sendJson(res, 404, { error: 'QR kod geçersiz veya devre dışı.' });
       return true;
     }
 
     const owner = usersRepo.findById(db, pet.user_id);
+    const publicContacts = emergencyContactsRepo.listPublicByPetId(db, pet.id);
+    sendJson(res, 200, buildPublicQrProfilePayload({ pet, owner, contacts: publicContacts }));
+    return true;
+  }
+
+  // Herkese açık hayvan profili: GET /p/:qrToken
+  const publicMatch = pathname.match(/^\/p\/([^/]+)$/);
+  if (method === 'GET' && publicMatch) {
+    res.setHeader('Cache-Control', 'no-store');
+    const asJson = wantsJsonResponse(req, url);
+    const qrToken = decodeQrTokenParam(publicMatch[1]);
+    if (!qrToken) {
+      if (asJson) {
+        sendJson(res, 404, { error: 'QR kod geçersiz veya devre dışı.' });
+      } else {
+        sendHtml(res, 404, renderInvalidQrPage());
+      }
+      return true;
+    }
+
+    const qrCode = qrCodesRepo.findByToken(db, qrToken);
+    if (!qrCode || !qrCode.is_active) {
+      if (asJson) {
+        sendJson(res, 404, { error: 'QR kod geçersiz veya devre dışı.' });
+      } else {
+        sendHtml(res, 404, renderInvalidQrPage());
+      }
+      return true;
+    }
+
+    const pet = petsRepo.findById(db, qrCode.pet_id);
+    if (!pet) {
+      if (asJson) {
+        sendJson(res, 404, { error: 'QR kod geçersiz veya devre dışı.' });
+      } else {
+        sendHtml(res, 404, renderInvalidQrPage());
+      }
+      return true;
+    }
+
+    const owner = usersRepo.findById(db, pet.user_id);
+    const publicContacts = emergencyContactsRepo.listPublicByPetId(db, pet.id);
+
+    if (asJson) {
+      sendJson(res, 200, buildPublicQrProfilePayload({ pet, owner, contacts: publicContacts }));
+      return true;
+    }
+
     const scanLog = scanLogsRepo.create(db, {
       petId: pet.id,
       qrCodeId: qrCode.id
@@ -69,12 +127,17 @@ export async function handleQrRoutes(req, res, url, { db, config, telegramClient
     // Asenkron bildirim: Telegram hatası veya gecikmesi QR profilini kesinlikle bloklamaz
     notifyOwnerOnQrScan({ config, pet, owner, scanLog, telegramClient });
 
+    const contactOptions = buildPublicContactOptions({ pet, owner, contacts: publicContacts });
+
     sendHtml(
       res,
       200,
       renderPublicPetProfilePage({
         pet,
-        ownerPhone: pet.show_owner_phone && owner ? owner.phone : null,
+        ownerPhone: contactOptions.ownerPhone,
+        ownerTelHref: contactOptions.ownerTelHref,
+        emergencyContacts: contactOptions.emergencyContacts,
+        vetContacts: contactOptions.vetContacts,
         qrToken: qrCode.qr_token,
         scanLogId: scanLog.id
       })

@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
-import { petsRepo, scanLogsRepo } from '../db/index.js';
+import { emergencyContactsRepo, petsRepo, scanLogsRepo } from '../db/index.js';
 import { requireAuth, requireCsrf, requirePetOwner } from '../middleware/auth.js';
+import { serializeOwnerContact } from '../services/contacts.js';
 import { PetValidationError, validatePetInput, validatePetStatusInput } from '../services/pets.js';
 import { buildPublicQrUrl, ensureQrForPet } from '../services/qr.js';
 import {
@@ -212,6 +213,7 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
     const publicUrl = buildPublicQrUrl(config.baseUrl, qrCode.qr_token);
     const recentScans = scanLogsRepo.listByPetId(db, pet.id, 10);
     const locatedScans = scanLogsRepo.listLocatedByPetId(db, pet.id, 30);
+    const contacts = emergencyContactsRepo.listByPetId(db, pet.id);
     res.setHeader('Cache-Control', 'no-store');
     sendHtml(
       res,
@@ -223,7 +225,8 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
         qrCode,
         publicUrl,
         recentScans,
-        locatedScans
+        locatedScans,
+        contacts
       })
     );
     return true;
@@ -323,7 +326,8 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
       if (!pet) return true;
       const qrCode = ensureQrForPet(db, pet.id);
       const recentScans = scanLogsRepo.listByPetId(db, pet.id, 10);
-      sendJson(res, 200, { pet, qrCode, recentScans });
+      const contacts = emergencyContactsRepo.listByPetId(db, pet.id).map(serializeOwnerContact);
+      sendJson(res, 200, { pet, qrCode, recentScans, contacts });
       return true;
     }
 

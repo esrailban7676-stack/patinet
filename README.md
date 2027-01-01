@@ -3,7 +3,7 @@
 # 🐾 PatiNet
 ### QR Tabanlı Kayıp Hayvan Bulma ve Takip Sistemi
 
-[![Durum](https://img.shields.io/badge/Durum-FAZ_9_Tamamlandı-2ea44f?style=for-the-badge)]()
+[![Durum](https://img.shields.io/badge/Durum-FAZ_10_Tamamlandı-2ea44f?style=for-the-badge)]()
 [![Node.js](https://img.shields.io/badge/Node.js-v24.16.0-339933?style=for-the-badge&logo=node.js&logoColor=white)](TECH_STACK.md)
 [![SQLite](https://img.shields.io/badge/Veritabanı-SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)](docs/DATABASE_SCHEMA.md)
 [![Öncelik](https://img.shields.io/badge/1._Öncelik-Güvenlik-d73a49?style=for-the-badge)](docs/SECURITY.md)
@@ -79,7 +79,7 @@ PatiNet/
 
 ## 🛠️ Ortam, Kurulum ve Çalıştırma
 
-Proje **FAZ 1 – FAZ 9** kapsamındaki temel altyapı, veritabanı, kimlik doğrulama, hayvan profili yönetimi, QR kod sistemi, Güvende/Kayıp modu, isteğe bağlı konum paylaşımı + Leaflet/OpenStreetMap harita ve asenkron Telegram bildirim özelliklerini içermektedir.
+Proje **FAZ 1 – FAZ 10** kapsamındaki temel altyapı, veritabanı, kimlik doğrulama, hayvan profili yönetimi, QR kod sistemi, Güvende/Kayıp modu, isteğe bağlı konum paylaşımı + Leaflet/OpenStreetMap harita, asenkron Telegram bildirim ve gizlilik kontrollü acil durum kişileri/veteriner iletişim özelliklerini içermektedir.
 
 ### Kurulum ve Komutlar
 ```bash

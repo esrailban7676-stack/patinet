@@ -323,6 +323,205 @@
       } catch (err) {
         showBox('dashboard-feedback', err.message, true);
       }
+      return;
+    }
+
+    const ownerPhoneBtn = e.target.closest('.js-toggle-owner-phone');
+    if (ownerPhoneBtn) {
+      const petId = ownerPhoneBtn.dataset.petId;
+      const nextShow = ownerPhoneBtn.dataset.nextShow === '1';
+      ownerPhoneBtn.disabled = true;
+
+      try {
+        const res = await fetch(`/api/pets/${petId}/privacy`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': getCsrfToken()
+          },
+          body: JSON.stringify({
+            _csrf: getCsrfToken(),
+            showOwnerPhone: nextShow
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Telefon gizlilik ayarı güncellenemedi.');
+        }
+        window.location.reload();
+      } catch (err) {
+        ownerPhoneBtn.disabled = false;
+        showBox('contacts-feedback', err.message, true);
+      }
+      return;
+    }
+
+    const contactVisBtn = e.target.closest('.js-toggle-contact-visibility');
+    if (contactVisBtn) {
+      const petId = contactVisBtn.dataset.petId;
+      const contactId = contactVisBtn.dataset.contactId;
+      const nextPublic = contactVisBtn.dataset.nextPublic === '1';
+      contactVisBtn.disabled = true;
+
+      try {
+        const res = await fetch(`/api/pets/${petId}/contacts/${contactId}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': getCsrfToken()
+          },
+          body: JSON.stringify({
+            _csrf: getCsrfToken(),
+            isPublicOnQr: nextPublic
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'Görünürlük ayarı güncellenemedi.');
+        }
+        window.location.reload();
+      } catch (err) {
+        contactVisBtn.disabled = false;
+        showBox('contacts-feedback', err.message, true);
+      }
+      return;
+    }
+
+    const editContactBtn = e.target.closest('.js-edit-contact');
+    if (editContactBtn) {
+      const form = document.getElementById('contact-form');
+      if (!form) return;
+      const heading = document.getElementById('contact-form-heading');
+      const submitBtn = document.getElementById('contact-submit-btn');
+      const cancelBtn = document.getElementById('contact-cancel-edit');
+
+      document.getElementById('contactId').value = editContactBtn.dataset.contactId || '';
+      document.getElementById('contactType').value = editContactBtn.dataset.contactType || 'emergency';
+      document.getElementById('contactName').value = editContactBtn.dataset.contactName || '';
+      document.getElementById('contactPhone').value = editContactBtn.dataset.contactPhone || '';
+      document.getElementById('contactNote').value = editContactBtn.dataset.contactNote || '';
+      document.getElementById('contactIsPublic').checked = editContactBtn.dataset.contactPublic === '1';
+
+      if (heading) heading.textContent = 'İletişim Kişisini Düzenle';
+      if (submitBtn) submitBtn.textContent = 'Değişiklikleri Kaydet';
+      if (cancelBtn) cancelBtn.classList.remove('hidden');
+
+      form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      document.getElementById('contactName').focus();
+      return;
+    }
+
+    const deleteContactBtn = e.target.closest('.js-delete-contact');
+    if (deleteContactBtn) {
+      const petId = deleteContactBtn.dataset.petId;
+      const contactId = deleteContactBtn.dataset.contactId;
+      const contactName = deleteContactBtn.dataset.contactName || 'bu kişi';
+      const confirmed = window.confirm(
+        `"${contactName}" iletişim kaydını silmek istediğinize emin misiniz?`
+      );
+      if (!confirmed) return;
+
+      deleteContactBtn.disabled = true;
+      try {
+        const res = await fetch(`/api/pets/${petId}/contacts/${contactId}`, {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': getCsrfToken()
+          },
+          body: JSON.stringify({ _csrf: getCsrfToken() })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'İletişim kişisi silinemedi.');
+        }
+        window.location.reload();
+      } catch (err) {
+        deleteContactBtn.disabled = false;
+        showBox('contacts-feedback', err.message, true);
+      }
     }
   });
+
+  const contactForm = document.getElementById('contact-form');
+  if (contactForm) {
+    const cancelBtn = document.getElementById('contact-cancel-edit');
+    function resetContactFormMode() {
+      contactForm.reset();
+      const idInput = document.getElementById('contactId');
+      if (idInput) idInput.value = '';
+      const publicInput = document.getElementById('contactIsPublic');
+      if (publicInput) publicInput.checked = true;
+      const heading = document.getElementById('contact-form-heading');
+      if (heading) heading.textContent = 'Yeni Acil Kişi veya Veteriner Ekle';
+      const submitBtn = document.getElementById('contact-submit-btn');
+      if (submitBtn) submitBtn.textContent = '+ Kişiyi Ekle';
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+    }
+
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', () => {
+        resetContactFormMode();
+      });
+    }
+
+    contactForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const petId = contactForm.dataset.petId;
+      const contactId = (document.getElementById('contactId')?.value || '').trim();
+      const contactType = document.getElementById('contactType')?.value || 'emergency';
+      const name = (document.getElementById('contactName')?.value || '').trim();
+      const phone = (document.getElementById('contactPhone')?.value || '').trim();
+      const clinicOrNote = (document.getElementById('contactNote')?.value || '').trim();
+      const isPublicOnQr = Boolean(document.getElementById('contactIsPublic')?.checked);
+
+      if (name.length < 2) {
+        showBox('contacts-feedback', 'Lütfen kişi veya veteriner adını (en az 2 karakter) girin.', true);
+        document.getElementById('contactName')?.focus();
+        return;
+      }
+      if (!phone) {
+        showBox('contacts-feedback', 'Lütfen telefon numarasını girin.', true);
+        document.getElementById('contactPhone')?.focus();
+        return;
+      }
+
+      const submitBtn = document.getElementById('contact-submit-btn');
+      if (submitBtn) submitBtn.disabled = true;
+
+      const isEdit = Boolean(contactId);
+      const endpoint = isEdit
+        ? `/api/pets/${petId}/contacts/${contactId}`
+        : `/api/pets/${petId}/contacts`;
+      const method = isEdit ? 'PUT' : 'POST';
+
+      try {
+        const res = await fetch(endpoint, {
+          method,
+          headers: {
+            'Content-Type': 'application/json',
+            'x-csrf-token': getCsrfToken()
+          },
+          body: JSON.stringify({
+            _csrf: getCsrfToken(),
+            contactType,
+            name,
+            phone,
+            clinicOrNote,
+            isPublicOnQr
+          })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || 'İletişim kişisi kaydedilemedi.');
+        }
+        resetContactFormMode();
+        window.location.reload();
+      } catch (err) {
+        showBox('contacts-feedback', err.message, true);
+      } finally {
+        if (submitBtn) submitBtn.disabled = false;
+      }
+    });
+  }
 })();

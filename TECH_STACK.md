@@ -30,7 +30,7 @@ Mevcut çalışma ortamında (`c:\Users\esrai\OneDrive\Desktop\patinet`) yapıla
 | **Ortam Değişkenleri** | Node.js yerleşik `--env-file-if-exists=.env` (`v24.16.0`) | Ek paket gerektirmeden `.env` yükleme ve doğrulama | Aktif (FAZ 2) |
 | **Test Çalıştırıcısı** | Node.js yerleşik `node:test` (`v24.16.0`) | Sıfır ek bağımlılıkla hızlı birim ve entegrasyon testleri | Aktif (FAZ 2) |
 | **Veritabanı** | Node.js yerleşik `node:sqlite` (`v24.16.0`) | Tek dosya, sıfır harici servis maliyeti; `DatabaseSync` ve `backup` ile ek derleme gerektirmez | Aktif (FAZ 3) |
-| **Şablonlama / Arayüz** | HTML5, CSS3, Vanilla JavaScript | Sıfır derleme karmaşıklığı, hızlı mobil yükleme, düşük bakım maliyeti | Aktif (FAZ 4–8) |
+| **Şablonlama / Arayüz** | HTML5, CSS3, Vanilla JavaScript | Sıfır derleme karmaşıklığı, hızlı mobil yükleme, düşük bakım maliyeti | Aktif (FAZ 4–10) |
 | **Harita** | `leaflet` (`^1.9.4`) + OpenStreetMap | Ücretsiz, API anahtarı gerektirmeyen açık harita çözümü; Leaflet varlıkları yerel (`/vendor/leaflet/*`) sunulur | Aktif (FAZ 8) |
 | **QR Kod Üretimi** | `qrcode` (`^1.5.4`) | PNG/SVG/DataURL çıktısı ile hem web hem PDF/yazdırma desteği | Aktif (FAZ 6) |
 | **PDF Afiş Üretimi** | `pdfkit` (veya tarayıcı uyumlu hafif PDF kütüphanesi) | Sunucu tarafında Türkçe karakter (UTF-8 / uygun font) destekli A4 PDF üretimi | Planlanan (FAZ 11) |

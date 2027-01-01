@@ -1,3 +1,4 @@
+import { buildSafeTelHref } from '../services/contacts.js';
 import { classifyLocationAccuracy } from '../services/location.js';
 import { formatTurkishDateTime } from '../services/pets.js';
 import { escapeHtml } from '../utils/http.js';
@@ -216,7 +217,8 @@ export function renderPetDetailPage({
   qrCode = null,
   publicUrl = '',
   recentScans = [],
-  locatedScans = []
+  locatedScans = [],
+  contacts = []
 }) {
   const isLost = pet.status === 'lost';
   const lostSinceText = isLost && pet.lost_since ? formatTurkishDateTime(pet.lost_since) : '';
@@ -278,6 +280,192 @@ export function renderPetDetailPage({
                 <button type="submit" class="btn btn-emergency">🚨 Tek Tuşla Kayıp Moduna Al</button>
               `
           }
+        </div>
+      </form>
+    </section>
+  `;
+
+  const ownerPhoneStatusHtml = user?.phone
+    ? `<p class="owner-phone-line">Kayıtlı telefonunuz: <strong>${escapeHtml(user.phone)}</strong></p>`
+    : `<p class="owner-phone-line owner-phone-missing">Hesabınızda kayıtlı bir telefon numarası bulunmuyor. QR ekranında doğrudan aranabilmek için <a href="/profile">Profilim</a> sayfasından numaranızı ekleyebilirsiniz.</p>`;
+
+  const contactsListHtml =
+    contacts.length === 0
+      ? '<p class="field-help contacts-empty">Henüz acil durum kişisi veya veteriner eklenmemiş. Aşağıdaki formdan birden fazla acil kişi ve veteriner tanımlayabilirsiniz.</p>'
+      : `
+        <ul class="contact-manage-list">
+          ${contacts
+            .map((contact) => {
+              const isVet = contact.contact_type === 'vet';
+              const isPublic = Boolean(contact.is_public_on_qr);
+              const safeTel = buildSafeTelHref(contact.phone);
+              const typeBadge = isVet
+                ? '<span class="contact-type-badge contact-type-vet">🩺 Veteriner</span>'
+                : '<span class="contact-type-badge contact-type-emergency">🆘 Acil Durum Kişisi</span>';
+              const visibilityBadge = isPublic
+                ? '<span class="status-badge status-safe">👁️ QR\'da Görünür</span>'
+                : '<span class="status-badge status-neutral">🔒 QR\'da Gizli</span>';
+              const phoneDisplay = safeTel
+                ? `<a href="${escapeHtml(safeTel)}" class="contact-manage-phone">📞 ${escapeHtml(contact.phone)}</a>`
+                : `<span class="contact-manage-phone">📞 ${escapeHtml(contact.phone)}</span>`;
+
+              return `
+            <li class="contact-manage-item ${isPublic ? '' : 'contact-manage-item-private'}" data-contact-id="${contact.id}">
+              <div class="contact-manage-main">
+                <div class="contact-manage-badges">
+                  ${typeBadge}
+                  ${visibilityBadge}
+                </div>
+                <div class="contact-manage-title-row">
+                  <strong class="contact-manage-name">${escapeHtml(contact.name)}</strong>
+                  ${phoneDisplay}
+                </div>
+                ${
+                  contact.clinic_or_note
+                    ? `<p class="contact-manage-note">${escapeHtml(contact.clinic_or_note)}</p>`
+                    : ''
+                }
+              </div>
+              <div class="contact-manage-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm js-toggle-contact-visibility"
+                  data-pet-id="${pet.id}"
+                  data-contact-id="${contact.id}"
+                  data-next-public="${isPublic ? '0' : '1'}"
+                >
+                  ${isPublic ? "QR'da Gizle" : "QR'da Göster"}
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm js-edit-contact"
+                  data-contact-id="${contact.id}"
+                  data-contact-type="${escapeHtml(contact.contact_type)}"
+                  data-contact-name="${escapeHtml(contact.name)}"
+                  data-contact-phone="${escapeHtml(contact.phone)}"
+                  data-contact-note="${contact.clinic_or_note ? escapeHtml(contact.clinic_or_note) : ''}"
+                  data-contact-public="${isPublic ? '1' : '0'}"
+                >
+                  Düzenle
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm js-delete-contact"
+                  data-pet-id="${pet.id}"
+                  data-contact-id="${contact.id}"
+                  data-contact-name="${escapeHtml(contact.name)}"
+                >
+                  Sil
+                </button>
+              </div>
+            </li>
+          `;
+            })
+            .join('')}
+        </ul>
+      `;
+
+  const contactsSectionHtml = `
+    <section class="card contacts-panel-card" aria-labelledby="contacts-panel-heading">
+      <div class="status-panel-header">
+        <div>
+          <h2 id="contacts-panel-heading" class="section-title">Acil Durum Kişileri, Veteriner ve İletişim Gizliliği</h2>
+          <p class="card-subtitle">
+            Birden fazla acil durum kişisi ve veteriner ekleyebilir; QR kod okutulduğunda hangi numaraların görüneceğini tek tuşla kontrol edebilirsiniz.
+          </p>
+        </div>
+      </div>
+
+      <div id="contacts-feedback" class="alert hidden" role="alert" aria-live="polite"></div>
+
+      <div class="owner-privacy-box">
+        <div class="owner-privacy-info">
+          <div class="owner-privacy-heading-row">
+            <strong>Sahip Telefonu Görünürlüğü</strong>
+            <span class="status-badge ${pet.show_owner_phone ? 'status-safe' : 'status-neutral'}">
+              ${pet.show_owner_phone ? '👁️ QR Profilinde Görünür' : '🔒 QR Profilinde Gizli'}
+            </span>
+          </div>
+          ${ownerPhoneStatusHtml}
+        </div>
+        <button
+          type="button"
+          class="btn ${pet.show_owner_phone ? 'btn-secondary' : 'btn-primary'} btn-sm js-toggle-owner-phone"
+          data-pet-id="${pet.id}"
+          data-next-show="${pet.show_owner_phone ? '0' : '1'}"
+        >
+          ${pet.show_owner_phone ? "Telefonumu QR'da Gizle" : "Telefonumu QR'da Göster"}
+        </button>
+      </div>
+
+      <div class="contacts-list-section">
+        <h3 class="subsection-title">Kayıtlı Acil Durum Kişileri ve Veterinerler (${contacts.length})</h3>
+        ${contactsListHtml}
+      </div>
+
+      <form
+        id="contact-form"
+        class="form contact-form-box"
+        data-pet-id="${pet.id}"
+        novalidate
+      >
+        <h3 id="contact-form-heading" class="subsection-title">Yeni Acil Kişi veya Veteriner Ekle</h3>
+        <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+        <input type="hidden" id="contactId" name="contactId" value="">
+        <div class="field-row">
+          <div class="field">
+            <label for="contactType">Kişi Türü <span class="required">*</span></label>
+            <select id="contactType" name="contactType" required>
+              <option value="emergency">🆘 Acil Durum Kişisi (Aile / Yakın / Komşu)</option>
+              <option value="vet">🩺 Veteriner / Klinik</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="contactName">Ad Soyad / Veteriner Adı <span class="required">*</span></label>
+            <input
+              id="contactName"
+              name="name"
+              type="text"
+              required
+              maxlength="100"
+              placeholder="Örn: Ayşe Yılmaz veya Dr. Mehmet Kaya"
+            >
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="contactPhone">Telefon Numarası <span class="required">*</span></label>
+            <input
+              id="contactPhone"
+              name="phone"
+              type="tel"
+              inputmode="tel"
+              required
+              maxlength="30"
+              placeholder="Örn: 0532 111 22 33 veya +90 216 333 44 55"
+            >
+          </div>
+          <div class="field">
+            <label for="contactNote">Klinik Adı / Yakınlık / Not <span class="optional">(İsteğe bağlı)</span></label>
+            <input
+              id="contactNote"
+              name="clinicOrNote"
+              type="text"
+              maxlength="200"
+              placeholder="Örn: Kardeşi veya Pati Veteriner Kliniği (7/24)"
+            >
+          </div>
+        </div>
+        <div class="field">
+          <label class="checkbox-label">
+            <input type="checkbox" id="contactIsPublic" name="isPublicOnQr" value="1" checked>
+            Bu iletişim bilgisi herkese açık QR profilinde gösterilsin
+          </label>
+          <small class="field-help">İşaret kaldırılırsa bu kayıt yalnızca sizin panelinizde saklanır; QR okutan kişiler göremez.</small>
+        </div>
+        <div class="form-actions">
+          <button type="submit" id="contact-submit-btn" class="btn btn-primary">+ Kişiyi Ekle</button>
+          <button type="button" id="contact-cancel-edit" class="btn btn-secondary hidden">Vazgeç</button>
         </div>
       </form>
     </section>
@@ -435,6 +623,7 @@ export function renderPetDetailPage({
       </div>
     </section>
     ${statusPanelHtml}
+    ${contactsSectionHtml}
     ${qrSectionHtml}
     ${mapSectionHtml}
     <section class="card scan-logs-card" aria-labelledby="scan-logs-heading">

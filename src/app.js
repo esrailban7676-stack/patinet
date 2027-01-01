@@ -5,6 +5,7 @@ import { applySecurityHeaders } from './middleware/security.js';
 import { createRateLimiter } from './middleware/rateLimit.js';
 import { handleHealthCheck } from './routes/health.js';
 import { handleAuthAndProfileRoutes } from './routes/auth.js';
+import { handleContactRoutes } from './routes/contacts.js';
 import { handleLocationRoutes } from './routes/location.js';
 import { handlePetRoutes } from './routes/pets.js';
 import { handleQrRoutes } from './routes/qr.js';
@@ -145,6 +146,10 @@ export function createApp(config, options = {}) {
       }
 
       if (db && (await handleQrRoutes(req, res, url, { db, config, telegramClient }))) {
+        return;
+      }
+
+      if (db && (await handleContactRoutes(req, res, url, { db, config }))) {
         return;
       }
 

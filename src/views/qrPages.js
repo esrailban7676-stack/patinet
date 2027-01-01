@@ -1,16 +1,43 @@
+import { buildSafeTelHref } from '../services/contacts.js';
 import { formatTurkishDateTime } from '../services/pets.js';
 import { escapeHtml } from '../utils/http.js';
 import { renderLayout } from './authPages.js';
 
-function sanitizePhoneHref(phone) {
-  return String(phone || '').replace(/[^+\d]/g, '');
+function prepareSafePublicContacts(items = []) {
+  const result = [];
+  for (const item of items) {
+    if (!item) continue;
+    if (item.is_public_on_qr !== undefined && Number(item.is_public_on_qr) !== 1) {
+      continue;
+    }
+    if (item.isPublicOnQr !== undefined && !item.isPublicOnQr) {
+      continue;
+    }
+    const telHref = item.telHref ? buildSafeTelHref(item.telHref.replace(/^tel:/, '')) : buildSafeTelHref(item.phone);
+    if (!telHref) continue;
+    result.push({
+      name: item.name,
+      phone: String(item.phone).trim(),
+      telHref,
+      clinicOrNote: (item.clinicOrNote ?? item.clinic_or_note) || null
+    });
+  }
+  return result;
 }
 
 /**
  * Herkese açık hayvan profil sayfasını (QR tarama sonucu) render eder.
- * Yalnızca halka açık alanları içerir; e-posta, şifre veya sahibin özel konumunu sızdırmaz.
+ * Yalnızca halka açık ve gizlilik izni verilmiş alanları içerir; e-posta, şifre veya gizli kişileri sızdırmaz.
  */
-export function renderPublicPetProfilePage({ pet, ownerPhone = null, qrToken = '', scanLogId = null }) {
+export function renderPublicPetProfilePage({
+  pet,
+  ownerPhone = null,
+  ownerTelHref = null,
+  emergencyContacts = [],
+  vetContacts = [],
+  qrToken = '',
+  scanLogId = null
+}) {
   const isLost = pet.status === 'lost';
   const lostSinceText = isLost && pet.lost_since ? formatTurkishDateTime(pet.lost_since) : '';
   const statusBanner = isLost
@@ -42,30 +69,109 @@ export function renderPublicPetProfilePage({ pet, ownerPhone = null, qrToken = '
     ? `<img src="${escapeHtml(pet.photo_path)}" alt="${escapeHtml(pet.name)} fotoğrafı" class="public-pet-photo">`
     : `<div class="public-pet-photo pet-photo-placeholder" aria-hidden="true">🐾</div>`;
 
-  const cleanHrefPhone = ownerPhone ? sanitizePhoneHref(ownerPhone) : '';
-  const callBtnClass = isLost ? 'btn btn-emergency btn-block public-call-btn' : 'btn btn-primary btn-block public-call-btn';
-  const contactHtml =
-    pet.show_owner_phone && ownerPhone && cleanHrefPhone
+  const resolvedOwnerTelHref =
+    pet.show_owner_phone && ownerPhone
+      ? ownerTelHref
+        ? buildSafeTelHref(String(ownerTelHref).replace(/^tel:/, ''))
+        : buildSafeTelHref(ownerPhone)
+      : null;
+  const hasOwnerPhone = Boolean(pet.show_owner_phone && ownerPhone && resolvedOwnerTelHref);
+  const safeEmergencyList = prepareSafePublicContacts(emergencyContacts);
+  const safeVetList = prepareSafePublicContacts(vetContacts);
+  const hasAnyContact = hasOwnerPhone || safeEmergencyList.length > 0 || safeVetList.length > 0;
+
+  const callBtnClass = isLost
+    ? 'btn btn-emergency btn-block public-call-btn'
+    : 'btn btn-primary btn-block public-call-btn';
+  const secondaryCallBtnClass = isLost
+    ? 'btn btn-emergency-outline btn-block public-call-btn'
+    : 'btn btn-secondary btn-block public-call-btn';
+
+  const ownerCallHtml = hasOwnerPhone
+    ? `
+      <div class="public-owner-call">
+        <a href="${escapeHtml(resolvedOwnerTelHref)}" class="${callBtnClass}">
+          📞 ${isLost ? 'Hemen Sahibini Ara' : 'Sahibini Ara'} (${escapeHtml(ownerPhone)})
+        </a>
+      </div>
+    `
+    : safeEmergencyList.length > 0 || safeVetList.length > 0
+      ? '<p class="field-help public-owner-hidden-note">Hayvan sahibinin şahsi telefon numarası gizlidir; aşağıdaki izinli iletişim kişilerine tek dokunuşla ulaşabilirsiniz.</p>'
+      : '';
+
+  const emergencyListHtml =
+    safeEmergencyList.length > 0
       ? `
-        <div id="public-contact-section" class="public-contact-box" tabindex="-1">
-          <h2>Sahibi ile Doğrudan İletişim</h2>
-          <a href="tel:${escapeHtml(cleanHrefPhone)}" class="${callBtnClass}">
-            📞 ${isLost ? 'Hemen Sahibini Ara' : 'Sahibini Ara'} (${escapeHtml(ownerPhone)})
-          </a>
-          <p id="manual-location-tip" class="field-help manual-location-tip">
-            Konum paylaşmak istemezseniz yukarıdaki telefon bağlantısıyla sahibini arayarak bulunduğunuz mahalle, cadde veya yakın bir noktayı doğrudan iletebilirsiniz.
-          </p>
+        <div class="public-contact-group" aria-label="Acil durum kişileri">
+          <h3 class="public-contact-group-title">🆘 Acil Durum Kişileri</h3>
+          <ul class="public-contact-cards">
+            ${safeEmergencyList
+              .map(
+                (c) => `
+              <li class="public-contact-item">
+                <div class="public-contact-meta">
+                  <strong class="public-contact-name">${escapeHtml(c.name)}</strong>
+                  ${c.clinicOrNote ? `<span class="public-contact-note">${escapeHtml(c.clinicOrNote)}</span>` : ''}
+                </div>
+                <a href="${escapeHtml(c.telHref)}" class="${hasOwnerPhone ? secondaryCallBtnClass : callBtnClass}">
+                  📞 ${escapeHtml(c.name)} Ara (${escapeHtml(c.phone)})
+                </a>
+              </li>
+            `
+              )
+              .join('')}
+          </ul>
         </div>
       `
-      : `
-        <div id="public-contact-section" class="public-contact-box public-contact-muted" tabindex="-1">
-          <h2>Sahibi ile İletişim</h2>
-          <p>Hayvan sahibi telefon numarasını herkese açık profilde paylaşmamayı tercih etmiştir.</p>
-          <p id="manual-location-tip" class="field-help manual-location-tip">
-            Konum paylaşmak istemezseniz hayvanın tasmasında yer alan başka bir iletişim bilgisini kullanabilir veya yakındaki bir veteriner kliniğinden destek alabilirsiniz.
-          </p>
+      : '';
+
+  const vetListHtml =
+    safeVetList.length > 0
+      ? `
+        <div class="public-contact-group" aria-label="Veteriner bilgileri">
+          <h3 class="public-contact-group-title">🩺 Veteriner Bilgisi</h3>
+          <ul class="public-contact-cards">
+            ${safeVetList
+              .map(
+                (c) => `
+              <li class="public-contact-item public-contact-item-vet">
+                <div class="public-contact-meta">
+                  <strong class="public-contact-name">${escapeHtml(c.name)}</strong>
+                  ${c.clinicOrNote ? `<span class="public-contact-note">${escapeHtml(c.clinicOrNote)}</span>` : ''}
+                </div>
+                <a href="${escapeHtml(c.telHref)}" class="btn btn-vet-call btn-block public-call-btn">
+                  📞 Veterineri Ara (${escapeHtml(c.phone)})
+                </a>
+              </li>
+            `
+              )
+              .join('')}
+          </ul>
         </div>
-      `;
+      `
+      : '';
+
+  const contactHtml = hasAnyContact
+    ? `
+      <div id="public-contact-section" class="public-contact-box" tabindex="-1">
+        <h2>${isLost ? 'Acil İletişim Seçenekleri' : 'İletişim Seçenekleri'}</h2>
+        ${ownerCallHtml}
+        ${emergencyListHtml}
+        ${vetListHtml}
+        <p id="manual-location-tip" class="field-help manual-location-tip">
+          Konum paylaşmak istemezseniz yukarıdaki arama butonlarıyla doğrudan iletişime geçerek bulunduğunuz mahalle, cadde veya yakın bir noktayı iletebilirsiniz.
+        </p>
+      </div>
+    `
+    : `
+      <div id="public-contact-section" class="public-contact-box public-contact-muted" tabindex="-1">
+        <h2>Sahibi ile İletişim</h2>
+        <p>Hayvan sahibi telefon numarasını ve iletişim kişilerini herkese açık profilde paylaşmamayı tercih etmiştir.</p>
+        <p id="manual-location-tip" class="field-help manual-location-tip">
+          Konum paylaşmak istemezseniz hayvanın tasmasında yer alan başka bir iletişim bilgisini kullanabilir veya yakındaki bir veteriner kliniğinden destek alabilirsiniz.
+        </p>
+      </div>
+    `;
 
   const lostNoteHtml =
     isLost && pet.lost_note

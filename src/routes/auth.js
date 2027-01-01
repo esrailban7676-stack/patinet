@@ -16,6 +16,7 @@ import {
   resolveAuth
 } from '../middleware/auth.js';
 import { getClientIp } from '../middleware/rateLimit.js';
+import { ContactValidationError, normalizePhoneNumber } from '../services/contacts.js';
 import { isTelegramConfigured } from '../services/telegram.js';
 import { readRequestBody, sendHtml, sendJson } from '../utils/http.js';
 import { renderLoginPage, renderProfilePage, renderRegisterPage } from '../views/authPages.js';
@@ -175,13 +176,21 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
       sendJson(res, 400, { error: 'Ad soyad en az 2, en fazla 100 karakter olmalıdır.' });
       return true;
     }
-    const phone = body.phone === undefined || body.phone === null ? null : String(body.phone).trim();
-    if (phone && phone.length > 30) {
-      sendJson(res, 400, { error: 'Telefon numarası en fazla 30 karakter olabilir.' });
-      return true;
+    let cleanPhone = null;
+    try {
+      cleanPhone = normalizePhoneNumber(body.phone, {
+        required: false,
+        fieldLabel: 'Telefon numarası'
+      });
+    } catch (err) {
+      if (err instanceof ContactValidationError) {
+        sendJson(res, 400, { error: err.message });
+        return true;
+      }
+      throw err;
     }
 
-    const updated = usersRepo.updateProfile(db, auth.user.id, { fullName, phone });
+    const updated = usersRepo.updateProfile(db, auth.user.id, { fullName, phone: cleanPhone });
     sendJson(res, 200, { user: sanitizeUser(updated) });
     return true;
   }

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import { promisify } from 'node:util';
 import { usersRepo, sessionsRepo } from '../db/index.js';
+import { ContactValidationError, normalizePhoneNumber } from './contacts.js';
 
 const scryptAsync = promisify(crypto.scrypt);
 const SCRYPT_KEY_LENGTH = 64;
@@ -101,6 +102,19 @@ export async function registerUser(db, { email, password, fullName, phone = null
     throw new AuthError('Ad soyad en az 2, en fazla 100 karakter olmalıdır.', 400);
   }
 
+  let cleanPhone = null;
+  try {
+    cleanPhone = normalizePhoneNumber(phone, {
+      required: false,
+      fieldLabel: 'Telefon numarası'
+    });
+  } catch (err) {
+    if (err instanceof ContactValidationError) {
+      throw new AuthError(err.message, 400);
+    }
+    throw err;
+  }
+
   const existing = usersRepo.findByEmail(db, cleanEmail);
   if (existing) {
     throw new AuthError('Bu e-posta adresi ile kayıtlı bir hesap zaten mevcut.', 409);
@@ -111,7 +125,7 @@ export async function registerUser(db, { email, password, fullName, phone = null
     email: cleanEmail,
     passwordHash,
     fullName: fullName.trim(),
-    phone
+    phone: cleanPhone
   });
   return sanitizeUser(created);
 }
