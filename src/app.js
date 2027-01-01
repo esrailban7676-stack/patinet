@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,11 +18,11 @@ const PUBLIC_DIR = path.join(__dirname, 'public');
 const LEAFLET_DIST_DIR = path.resolve(__dirname, '..', 'node_modules', 'leaflet', 'dist');
 
 const STATIC_FILES = new Map([
-  ['/styles.css', { dir: PUBLIC_DIR, file: 'styles.css', contentType: 'text/css; charset=utf-8' }],
-  ['/auth.js', { dir: PUBLIC_DIR, file: 'auth.js', contentType: 'application/javascript; charset=utf-8' }],
-  ['/pets.js', { dir: PUBLIC_DIR, file: 'pets.js', contentType: 'application/javascript; charset=utf-8' }],
-  ['/location.js', { dir: PUBLIC_DIR, file: 'location.js', contentType: 'application/javascript; charset=utf-8' }],
-  ['/map.js', { dir: PUBLIC_DIR, file: 'map.js', contentType: 'application/javascript; charset=utf-8' }],
+  ['/styles.css', { dir: PUBLIC_DIR, file: 'styles.css', contentType: 'text/css; charset=utf-8', cache: 'public, max-age=300' }],
+  ['/auth.js', { dir: PUBLIC_DIR, file: 'auth.js', contentType: 'application/javascript; charset=utf-8', cache: 'public, max-age=300' }],
+  ['/pets.js', { dir: PUBLIC_DIR, file: 'pets.js', contentType: 'application/javascript; charset=utf-8', cache: 'public, max-age=300' }],
+  ['/location.js', { dir: PUBLIC_DIR, file: 'location.js', contentType: 'application/javascript; charset=utf-8', cache: 'public, max-age=300' }],
+  ['/map.js', { dir: PUBLIC_DIR, file: 'map.js', contentType: 'application/javascript; charset=utf-8', cache: 'public, max-age=300' }],
   [
     '/vendor/leaflet/leaflet.css',
     { dir: LEAFLET_DIST_DIR, file: 'leaflet.css', contentType: 'text/css; charset=utf-8', cache: 'public, max-age=86400' }
@@ -52,21 +53,49 @@ const STATIC_FILES = new Map([
   ]
 ]);
 
-async function tryServeStatic(req, res, pathname) {
-  if (req.method !== 'GET') {
+const STATIC_MEMORY_CACHE = new Map();
+
+async function loadStaticAsset(pathname, asset, useMemoryCache) {
+  if (useMemoryCache && STATIC_MEMORY_CACHE.has(pathname)) {
+    return STATIC_MEMORY_CACHE.get(pathname);
+  }
+  const content = await fs.readFile(path.join(asset.dir, asset.file));
+  const etag = `"${crypto.createHash('sha256').update(content).digest('hex').slice(0, 16)}"`;
+  const entry = { content, etag };
+  if (useMemoryCache) {
+    STATIC_MEMORY_CACHE.set(pathname, entry);
+  }
+  return entry;
+}
+
+async function tryServeStatic(req, res, pathname, config) {
+  if (req.method !== 'GET' && req.method !== 'HEAD') {
     return false;
   }
   const asset = STATIC_FILES.get(pathname);
   if (!asset) {
     return false;
   }
-  const content = await fs.readFile(path.join(asset.dir, asset.file));
-  const headers = { 'Content-Type': asset.contentType };
+  const useMemoryCache = config?.nodeEnv !== 'development';
+  const { content, etag } = await loadStaticAsset(pathname, asset, useMemoryCache);
+  const headers = {
+    'Content-Type': asset.contentType,
+    ETag: etag
+  };
   if (asset.cache) {
     headers['Cache-Control'] = asset.cache;
   }
+
+  const ifNoneMatch = req.headers?.['if-none-match'];
+  if (typeof ifNoneMatch === 'string' && ifNoneMatch.split(',').map((s) => s.trim()).includes(etag)) {
+    res.writeHead(304, headers);
+    res.end();
+    return true;
+  }
+
+  headers['Content-Length'] = String(content.length);
   res.writeHead(200, headers);
-  res.end(content);
+  res.end(req.method === 'HEAD' ? undefined : content);
   return true;
 }
 
@@ -99,13 +128,13 @@ export function createApp(config, options = {}) {
   const telegramClient = options.telegramClient || null;
 
   return async function appHandler(req, res) {
-    applySecurityHeaders(res);
+    applySecurityHeaders(res, config);
 
     try {
       const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
 
       if (req.method === 'GET' && url.pathname === '/health') {
-        handleHealthCheck(req, res, config);
+        handleHealthCheck(req, res, config, db);
         return;
       }
 
@@ -113,7 +142,7 @@ export function createApp(config, options = {}) {
         throw new Error('Test amaçlı dahili sunucu hatası');
       }
 
-      if (await tryServeStatic(req, res, url.pathname)) {
+      if (await tryServeStatic(req, res, url.pathname, config)) {
         return;
       }
 

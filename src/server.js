@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { loadConfig } from './config/env.js';
 import { createApp } from './app.js';
-import { initializeDatabase } from './db/index.js';
+import { initializeDatabase, startBackgroundMaintenance } from './db/index.js';
 
 let config;
 try {
@@ -12,6 +12,7 @@ try {
 }
 
 const db = initializeDatabase(config.dbPath);
+const maintenance = startBackgroundMaintenance(db, config);
 const server = http.createServer(createApp(config, { db }));
 
 server.listen(config.port, () => {
@@ -20,6 +21,7 @@ server.listen(config.port, () => {
 
 function shutdown(signal) {
   console.log(`[PatiNet] ${signal} sinyali alındı, sunucu kapatılıyor...`);
+  maintenance.stop();
   server.close((err) => {
     try {
       db.close();

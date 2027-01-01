@@ -42,7 +42,7 @@ export async function handleLocationRoutes(
     }
 
     if (locationRateLimiter) {
-      const key = `loc:${getClientIp(req)}:${qrToken}`;
+      const key = `loc:${getClientIp(req, Boolean(config?.trustProxy))}:${qrToken}`;
       const limit = locationRateLimiter.check(key);
       if (!limit.allowed) {
         sendJson(

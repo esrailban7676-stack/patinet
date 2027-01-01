@@ -52,6 +52,15 @@ export function createRateLimiter({
   return { check, reset };
 }
 
-export function getClientIp(req) {
+export function getClientIp(req, trustProxy = false) {
+  if (trustProxy) {
+    const forwarded = req.headers?.['x-forwarded-for'];
+    if (typeof forwarded === 'string' && forwarded.trim() !== '') {
+      const firstIp = forwarded.split(',')[0].trim();
+      if (firstIp && firstIp.length <= 64) {
+        return firstIp;
+      }
+    }
+  }
   return req.socket?.remoteAddress || 'unknown';
 }

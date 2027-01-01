@@ -21,11 +21,11 @@ import { isTelegramConfigured } from '../services/telegram.js';
 import { readRequestBody, sendHtml, sendJson } from '../utils/http.js';
 import { renderLoginPage, renderProfilePage, renderRegisterPage } from '../views/authPages.js';
 
-function applyRateLimit(req, res, rateLimiter, actionKey) {
+function applyRateLimit(req, res, rateLimiter, actionKey, trustProxy = false) {
   if (!rateLimiter) {
     return true;
   }
-  const clientKey = `${actionKey}:${getClientIp(req)}`;
+  const clientKey = `${actionKey}:${getClientIp(req, trustProxy)}`;
   const result = rateLimiter.check(clientKey);
   res.setHeader('X-RateLimit-Remaining', String(result.remaining));
   if (!result.allowed) {
@@ -104,7 +104,7 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
   }
 
   if (method === 'POST' && pathname === '/api/auth/register') {
-    if (!applyRateLimit(req, res, authRateLimiter, 'register')) return true;
+    if (!applyRateLimit(req, res, authRateLimiter, 'register', Boolean(config?.trustProxy))) return true;
     const body = await readRequestBody(req);
     try {
       const user = await registerUser(db, {
@@ -125,7 +125,7 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
   }
 
   if (method === 'POST' && pathname === '/api/auth/login') {
-    if (!applyRateLimit(req, res, authRateLimiter, 'login')) return true;
+    if (!applyRateLimit(req, res, authRateLimiter, 'login', Boolean(config?.trustProxy))) return true;
     const body = await readRequestBody(req);
     const user = await authenticateUser(db, {
       email: body.email,

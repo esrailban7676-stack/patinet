@@ -62,6 +62,13 @@ Veritabanı motoru olarak **SQLite** kullanılır. Tüm sorgular parametreli (pr
 - `accuracy_meters` (REAL, NULL)
 - `finder_note` (TEXT, NULL) — Bulan kişinin isteğe bağlı kısa mesajı
 
+### `sessions` (Oturumlar)
+- `id` (TEXT, PK) — Kriptografik oturum kimliği (çerezde HMAC-SHA256 imzalı taşınır)
+- `user_id` (INTEGER, FK -> `users.id` ON DELETE CASCADE, NOT NULL)
+- `csrf_token` (TEXT, NOT NULL) — Oturuma bağlı CSRF doğrulama anahtarı
+- `expires_at` (DATETIME, NOT NULL)
+- `created_at` (DATETIME, DEFAULT CURRENT_TIMESTAMP)
+
 ---
 
 ## 2. İndeksler (Performans)
@@ -70,6 +77,10 @@ Veritabanı motoru olarak **SQLite** kullanılır. Tüm sorgular parametreli (pr
 - `idx_qr_codes_token` -> `qr_codes(qr_token)`
 - `idx_emergency_contacts_pet_id` -> `emergency_contacts(pet_id)`
 - `idx_scan_logs_pet_scanned` -> `scan_logs(pet_id, scanned_at DESC)`
+- `idx_scan_logs_scanned_at` -> `scan_logs(scanned_at)`
+- `idx_sessions_user_id` -> `sessions(user_id)`
+- `idx_sessions_expires_at` -> `sessions(expires_at)`
+- `idx_users_telegram_link_token` -> `users(telegram_link_token)`
 
 ---
 

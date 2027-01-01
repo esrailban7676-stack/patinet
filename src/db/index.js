@@ -1,7 +1,11 @@
 export { openDatabase } from './connection.js';
 export { runMigrations, initializeDatabase } from './migrate.js';
-export { cleanupRetentionData } from './maintenance.js';
-export { backupDatabase } from './backup.js';
+export {
+  cleanupRetentionData,
+  runMaintenanceCycle,
+  startBackgroundMaintenance
+} from './maintenance.js';
+export { backupDatabase, pruneOldBackups } from './backup.js';
 export {
   usersRepo,
   petsRepo,

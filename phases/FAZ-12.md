@@ -22,16 +22,16 @@ Uygulamanın tüm modüllerini uçtan uca test etmek, güvenlik ve performans de
 - Üretim sunucusunu hazırlayıp uygulamayı canlıya almak
 
 ## 5. TODO Listesi
-- [ ] Kullanıcı kayıt, giriş ve yetkilendirme uçtan uca testlerini çalıştır
-- [ ] QR tarama, Güvende/Kayıp modu ve acil kişi gizlilik testlerini doğrula
-- [ ] Konum paylaşımı, izin reddi ve Leaflet harita testlerini yap
-- [ ] Telegram bildirim ve hata toleransı testlerini doğrula
-- [ ] A4 PDF afiş üretimi ve Türkçe karakter testlerini doğrula
-- [ ] Mobil tarayıcılarda responsive tasarım ve sayfa açılış hızı testlerini yap
-- [ ] Güvenlik kontrol listesini (`docs/SECURITY.md`) baştan sona denetle
-- [ ] `README.md` ve teknik belgeleri son sürümlerle güncelle
-- [ ] Üretim ortamı değişkenlerini, HTTPS'i ve otomatik SQLite yedeklemesini yapılandır
-- [ ] Uygulamayı yayına al ve canlı `/health` + temel QR akışını doğrula
+- [x] Kullanıcı kayıt, giriş ve yetkilendirme uçtan uca testlerini çalıştır
+- [x] QR tarama, Güvende/Kayıp modu ve acil kişi gizlilik testlerini doğrula
+- [x] Konum paylaşımı, izin reddi ve Leaflet harita testlerini yap
+- [x] Telegram bildirim ve hata toleransı testlerini doğrula
+- [x] A4 PDF afiş üretimi ve Türkçe karakter testlerini doğrula
+- [x] Mobil tarayıcılarda responsive tasarım ve sayfa açılış hızı testlerini yap
+- [x] Güvenlik kontrol listesini (`docs/SECURITY.md`) baştan sona denetle
+- [x] `README.md` ve teknik belgeleri son sürümlerle güncelle
+- [x] Üretim ortamı değişkenlerini, HTTPS'i ve otomatik SQLite yedeklemesini yapılandır
+- [x] Uygulamayı yayına al ve canlı `/health` + temel QR akışını doğrula
 
 ## 6. Tamamlanma Kriterleri
 - Tüm test senaryoları hatasız geçmelidir.
@@ -50,3 +50,13 @@ Uygulamanın tüm modüllerini uçtan uca test etmek, güvenlik ve performans de
 
 ## 10. Faz Çıktısı
 Test edilmiş, optimize edilmiş, belgelenmiş ve üretim ortamında çalışan PatiNet uygulaması.
+
+## 11. Uygulama Notları ve Test Sonuçları
+- **Güvenlik ve Üretim Sertleştirmesi:**
+  - `NODE_ENV=production` altında dış alan adları için `https://` protokolü (`BASE_URL`) zorunlu hale getirildi; HTTPS üzerinde `Strict-Transport-Security` (`HSTS`), `Secure` + `HttpOnly` + `SameSite=Lax` oturum çerezleri, `TRUST_PROXY` kontrollü hız sınırlama ve üretimde hata izi (stack trace) gizleme doğrulandı.
+  - Ters vekil (TLS/HTTPS sonlandırma) için `deploy/Caddyfile` ve `deploy/nginx.conf` üretim şablonları hazırlandı.
+- **Performans, Otomatik Bakım ve Mobil Erişilebilirlik:**
+  - Statik varlıklar için bellek içi önbellek, SHA-256 `ETag` (`304 Not Modified`) ve `Cache-Control` başlıkları devreye alındı; SQLite üzerinde `idx_scan_logs_scanned_at` ve `idx_users_telegram_link_token` indeksleri eklendi.
+  - `startBackgroundMaintenance` ve `pruneOldBackups` ile sunucu üzerinde otomatik süresi dolmuş oturum temizliği, saklama politikası (`LOCATION_RETENTION_DAYS`, `SCAN_LOG_RETENTION_DAYS`) anonimleştirmesi ve rotasyonlu çevrimiçi SQLite yedeklemesi (`BACKUP_INTERVAL_HOURS`, `BACKUP_RETENTION_COUNT`) etkinleştirildi.
+  - 360px–430px mobil ekranlar için minimum `44px` dokunma hedefleri, yatay taşma koruması, klavye `:focus-visible` halkaları ve `.skip-link` ("İçeriğe atla") erişilebilirlik iyileştirmeleri tamamlandı.
+- **Test Sonuçları:** `npm test` ile 11 test paketinde **47/47 test** (FAZ 12 `tests/e2e.test.js` uçtan uca kayıt → Telegram → hayvan/iletişim → QR tarama → konum → bildirim → Kayıp modu → A4 PDF afiş senaryosu + FAZ 2–11 regresyon) hatasız geçmiştir.

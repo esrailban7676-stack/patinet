@@ -36,13 +36,14 @@ export function renderLayout({ title, body, user = null, csrfToken = '', extraSc
   <link rel="stylesheet" href="/styles.css">
 </head>
 <body>
+  <a href="#main-content" class="skip-link">İçeriğe atla</a>
   <header class="header">
     <div class="container header-inner">
       <a href="/" class="brand">🐾 PatiNet</a>
       ${navLinks}
     </div>
   </header>
-  <main class="container main-content">
+  <main id="main-content" class="container main-content" tabindex="-1">
     ${body}
   </main>
   <script src="/auth.js" defer></script>

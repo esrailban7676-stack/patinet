@@ -43,7 +43,9 @@ export async function handleTelegramRoutes(
   if (method === 'POST' && pathname === '/api/telegram/webhook') {
     res.setHeader('Cache-Control', 'no-store');
     if (telegramWebhookRateLimiter) {
-      const limit = telegramWebhookRateLimiter.check(`tg-webhook:${getClientIp(req)}`);
+      const limit = telegramWebhookRateLimiter.check(
+        `tg-webhook:${getClientIp(req, Boolean(config?.trustProxy))}`
+      );
       if (!limit.allowed) {
         sendJson(
           res,

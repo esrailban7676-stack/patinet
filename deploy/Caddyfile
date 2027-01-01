@@ -1,0 +1,18 @@
+# PatiNet – Caddy Üretim Ters Vekil Yapılandırması (Otomatik Let's Encrypt HTTPS)
+# Kullanım: patinet.example.com alan adını kendi alan adınızla değiştirin.
+# Uygulama tarafında .env içinde: NODE_ENV=production, BASE_URL=https://patinet.example.com, TRUST_PROXY=1
+
+patinet.example.com {
+    encode zstd gzip
+
+    request_body {
+        max_size 6MB
+    }
+
+    reverse_proxy 127.0.0.1:3000 {
+        header_up Host {host}
+        header_up X-Real-IP {remote_host}
+        header_up X-Forwarded-For {remote_host}
+        header_up X-Forwarded-Proto {scheme}
+    }
+}

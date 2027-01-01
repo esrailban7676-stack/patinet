@@ -73,6 +73,8 @@ CREATE INDEX IF NOT EXISTS idx_pets_user_id ON pets(user_id);
 CREATE INDEX IF NOT EXISTS idx_qr_codes_token ON qr_codes(qr_token);
 CREATE INDEX IF NOT EXISTS idx_emergency_contacts_pet_id ON emergency_contacts(pet_id);
 CREATE INDEX IF NOT EXISTS idx_scan_logs_pet_scanned ON scan_logs(pet_id, scanned_at DESC);
+CREATE INDEX IF NOT EXISTS idx_scan_logs_scanned_at ON scan_logs(scanned_at);
+CREATE INDEX IF NOT EXISTS idx_users_telegram_link_token ON users(telegram_link_token);
 
 CREATE TABLE IF NOT EXISTS sessions (
   id TEXT PRIMARY KEY,

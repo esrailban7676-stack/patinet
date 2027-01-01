@@ -25,8 +25,9 @@ describe('PatiNet FAZ 3 - Veritabanı ve Backend Mimarisi', () => {
     const tmpDir = createTempDir();
     const dbPath = path.join(tmpDir, 'test.db');
 
+    let db = null;
     try {
-      const db = initializeDatabase(dbPath);
+      db = initializeDatabase(dbPath);
       runMigrations(db); // İkinci kez çalıştırma idempotent olmalıdır
 
       const fk = db.prepare('PRAGMA foreign_keys').get();
@@ -52,12 +53,15 @@ describe('PatiNet FAZ 3 - Veritabanı ve Backend Mimarisi', () => {
         'idx_pets_user_id',
         'idx_qr_codes_token',
         'idx_scan_logs_pet_scanned',
+        'idx_scan_logs_scanned_at',
         'idx_sessions_expires_at',
-        'idx_sessions_user_id'
+        'idx_sessions_user_id',
+        'idx_users_telegram_link_token'
       ]);
-
-      db.close();
     } finally {
+      if (db) {
+        db.close();
+      }
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
   });

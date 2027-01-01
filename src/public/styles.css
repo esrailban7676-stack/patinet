@@ -1627,3 +1627,96 @@ body {
 .btn-vet-call:hover {
   background: #1e40af;
 }
+
+/* FAZ 12: Erişilebilirlik, Klavye Odağı ve Mobil (360px - 430px) Uyumluluk */
+html,
+body {
+  overflow-x: hidden;
+}
+
+img,
+svg {
+  max-width: 100%;
+}
+
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0.5rem;
+  z-index: 1000;
+  padding: 0.65rem 1rem;
+  background: var(--primary);
+  color: #ffffff;
+  font-weight: 700;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.skip-link:focus {
+  left: 0.75rem;
+  outline: 2px solid #111827;
+  outline-offset: 2px;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 480px) {
+  .main-content {
+    padding: 1.25rem 0.75rem 2.25rem;
+  }
+
+  .card {
+    padding: 1.15rem;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+  }
+
+  .btn-sm {
+    min-height: 44px;
+    padding: 0.5rem 0.85rem;
+  }
+
+  .pet-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pet-card-actions,
+  .pet-detail-actions,
+  .status-panel-actions,
+  .form-actions,
+  .qr-actions,
+  .contact-manage-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .pet-card-actions .btn,
+  .pet-detail-actions .btn,
+  .status-panel-actions .btn,
+  .form-actions .btn,
+  .qr-actions .btn,
+  .contact-manage-actions .btn {
+    width: 100%;
+  }
+
+  .qr-panel-body {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .qr-preview-box {
+    align-self: center;
+  }
+}
