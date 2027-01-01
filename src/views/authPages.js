@@ -109,30 +109,92 @@ export function renderRegisterPage() {
   return renderLayout({ title: 'Kayıt Ol', body });
 }
 
-export function renderProfilePage({ user, csrfToken }) {
+export function renderProfilePage({
+  user,
+  csrfToken,
+  telegram = { configured: false, botUsername: '', connected: Boolean(user?.telegramConnected) }
+}) {
+  const isConnected = Boolean(telegram.connected);
+  const statusBadge = isConnected
+    ? '<span id="telegram-status-badge" class="status-badge status-safe">✅ Bağlı</span>'
+    : '<span id="telegram-status-badge" class="status-badge status-neutral">⚪ Bağlı Değil</span>';
+
+  const configNotice = !telegram.configured
+    ? `<div class="alert alert-info" role="note">Sunucu ortamında <code>TELEGRAM_BOT_TOKEN</code> henüz tanımlanmamış. Test veya üretim için <code>.env</code> dosyasına bot bilgilerinizi ekleyin.</div>`
+    : '';
+
+  const botNameLine = telegram.botUsername
+    ? `<p class="field-help">PatiNet Bot: <strong>@${escapeHtml(telegram.botUsername)}</strong></p>`
+    : '';
+
   const body = `
-    <section class="card profile-card" aria-labelledby="profile-heading">
-      <h1 id="profile-heading" class="card-title">Hesap Profilim</h1>
-      <p class="card-subtitle">İletişim bilgileriniz QR tarama ekranında yalnızca sizin izninizle paylaşılır.</p>
-      <div id="form-feedback" class="alert hidden" role="alert" aria-live="polite"></div>
-      <form id="profile-form" class="form" novalidate>
-        <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
-        <div class="field">
-          <label for="email">E-posta Adresi</label>
-          <input id="email" type="email" value="${escapeHtml(user.email)}" disabled aria-describedby="email-help">
-          <small id="email-help" class="field-help">E-posta adresi güvenlik nedeniyle değiştirilemez.</small>
+    <div class="profile-stack">
+      <section class="card profile-card" aria-labelledby="profile-heading">
+        <h1 id="profile-heading" class="card-title">Hesap Profilim</h1>
+        <p class="card-subtitle">İletişim bilgileriniz QR tarama ekranında yalnızca sizin izninizle paylaşılır.</p>
+        <div id="form-feedback" class="alert hidden" role="alert" aria-live="polite"></div>
+        <form id="profile-form" class="form" novalidate>
+          <input type="hidden" name="_csrf" value="${escapeHtml(csrfToken)}">
+          <div class="field">
+            <label for="email">E-posta Adresi</label>
+            <input id="email" type="email" value="${escapeHtml(user.email)}" disabled aria-describedby="email-help">
+            <small id="email-help" class="field-help">E-posta adresi güvenlik nedeniyle değiştirilemez.</small>
+          </div>
+          <div class="field">
+            <label for="fullName">Ad Soyad</label>
+            <input id="fullName" name="fullName" type="text" required minlength="2" maxlength="100" value="${escapeHtml(user.fullName)}">
+          </div>
+          <div class="field">
+            <label for="phone">Telefon Numarası</label>
+            <input id="phone" name="phone" type="tel" maxlength="30" value="${escapeHtml(user.phone || '')}" placeholder="05XX XXX XX XX">
+          </div>
+          <button type="submit" class="btn btn-primary">Bilgileri Güncelle</button>
+        </form>
+      </section>
+
+      <section class="card profile-card telegram-card" aria-labelledby="telegram-heading">
+        <div class="telegram-header">
+          <div>
+            <h2 id="telegram-heading" class="section-title">📲 Telegram Bildirimleri</h2>
+            <p class="card-subtitle">QR kod okutulduğunda ve konum paylaşıldığında anında Telegram bildirimi alın.</p>
+          </div>
+          ${statusBadge}
         </div>
-        <div class="field">
-          <label for="fullName">Ad Soyad</label>
-          <input id="fullName" name="fullName" type="text" required minlength="2" maxlength="100" value="${escapeHtml(user.fullName)}">
+        ${configNotice}
+        ${botNameLine}
+        <div id="telegram-feedback" class="alert hidden" role="status" aria-live="polite"></div>
+
+        <ol class="telegram-steps">
+          <li><strong>Eşleştirme Kodu Oluştur</strong> butonuna tıklayın (kod tek kullanımlıktır).</li>
+          <li>Üretilen <code>/start ...</code> mesajını Telegram botuna gönderin.</li>
+          <li>Eşleştirme tamamlandığında bildirimler otomatik olarak açılır.</li>
+        </ol>
+
+        <div id="telegram-code-box" class="telegram-code-box hidden">
+          <p class="telegram-code-label">Tek Kullanımlık Bot Komutunuz:</p>
+          <code id="telegram-command-text" class="telegram-command"></code>
+          <div class="telegram-code-actions">
+            <button type="button" id="btn-telegram-copy" class="btn btn-secondary btn-sm">📋 Kodu Kopyala</button>
+            <a id="telegram-deeplink" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm hidden">
+              Telegram'da Aç →
+            </a>
+            <button type="button" id="btn-telegram-sync" class="btn btn-secondary btn-sm">🔄 Bağlantıyı Kontrol Et</button>
+          </div>
         </div>
-        <div class="field">
-          <label for="phone">Telefon Numarası</label>
-          <input id="phone" name="phone" type="tel" maxlength="30" value="${escapeHtml(user.phone || '')}" placeholder="05XX XXX XX XX">
+
+        <div class="telegram-actions">
+          <button type="button" id="btn-telegram-link" class="btn btn-primary btn-sm">
+            ${isConnected ? 'Yeni Eşleştirme Kodu Oluştur' : '🔗 Eşleştirme Kodu Oluştur'}
+          </button>
+          <button type="button" id="btn-telegram-test" class="btn btn-secondary btn-sm${isConnected ? '' : ' hidden'}">
+            📨 Test Bildirimi Gönder
+          </button>
+          <button type="button" id="btn-telegram-unlink" class="btn btn-danger btn-sm${isConnected ? '' : ' hidden'}">
+            Bağlantıyı Kaldır
+          </button>
         </div>
-        <button type="submit" class="btn btn-primary">Bilgileri Güncelle</button>
-      </form>
-    </section>
+      </section>
+    </div>
   `;
   return renderLayout({ title: 'Hesap Profilim', body, user, csrfToken });
 }

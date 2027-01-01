@@ -8,6 +8,7 @@ import { handleAuthAndProfileRoutes } from './routes/auth.js';
 import { handleLocationRoutes } from './routes/location.js';
 import { handlePetRoutes } from './routes/pets.js';
 import { handleQrRoutes } from './routes/qr.js';
+import { handleTelegramRoutes } from './routes/telegram.js';
 import { HttpBodyError, sendJson } from './utils/http.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -87,6 +88,14 @@ export function createApp(config, options = {}) {
       maxAttempts: 5,
       message: 'Çok fazla konum paylaşım isteği gönderdiniz. Lütfen birkaç dakika sonra tekrar deneyin.'
     });
+  const telegramWebhookRateLimiter =
+    options.telegramWebhookRateLimiter ||
+    createRateLimiter({
+      windowMs: 60 * 1000,
+      maxAttempts: 60,
+      message: 'Çok fazla Telegram webhook isteği alındı.'
+    });
+  const telegramClient = options.telegramClient || null;
 
   return async function appHandler(req, res) {
     applySecurityHeaders(res);
@@ -111,11 +120,31 @@ export function createApp(config, options = {}) {
         return;
       }
 
-      if (db && (await handleLocationRoutes(req, res, url, { db, config, locationRateLimiter }))) {
+      if (
+        db &&
+        (await handleTelegramRoutes(req, res, url, {
+          db,
+          config,
+          telegramClient,
+          telegramWebhookRateLimiter
+        }))
+      ) {
         return;
       }
 
-      if (db && (await handleQrRoutes(req, res, url, { db, config }))) {
+      if (
+        db &&
+        (await handleLocationRoutes(req, res, url, {
+          db,
+          config,
+          locationRateLimiter,
+          telegramClient
+        }))
+      ) {
+        return;
+      }
+
+      if (db && (await handleQrRoutes(req, res, url, { db, config, telegramClient }))) {
         return;
       }
 

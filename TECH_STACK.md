@@ -34,7 +34,7 @@ Mevcut çalışma ortamında (`c:\Users\esrai\OneDrive\Desktop\patinet`) yapıla
 | **Harita** | `leaflet` (`^1.9.4`) + OpenStreetMap | Ücretsiz, API anahtarı gerektirmeyen açık harita çözümü; Leaflet varlıkları yerel (`/vendor/leaflet/*`) sunulur | Aktif (FAZ 8) |
 | **QR Kod Üretimi** | `qrcode` (`^1.5.4`) | PNG/SVG/DataURL çıktısı ile hem web hem PDF/yazdırma desteği | Aktif (FAZ 6) |
 | **PDF Afiş Üretimi** | `pdfkit` (veya tarayıcı uyumlu hafif PDF kütüphanesi) | Sunucu tarafında Türkçe karakter (UTF-8 / uygun font) destekli A4 PDF üretimi | Planlanan (FAZ 11) |
-| **Bildirim** | Telegram Bot API (Node yerleşik `fetch` ile doğrudan HTTPS) | Ek SDK bağımlılığı olmadan doğrudan API çağrısı yapılabilir | Planlanan (FAZ 9) |
+| **Bildirim** | Telegram Bot API (Node yerleşik `fetch` + `AbortController`) | Ek SDK bağımlılığı olmadan asenkron, zaman aşımlı ve hata izolasyonlu HTTPS çağrısı | Aktif (FAZ 9) |
 | **Geliştirme Ortamı** | Antigravity IDE, GitHub | AI destekli geliştirme ve sürüm kontrolü | Aktif |
 
 ---

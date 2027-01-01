@@ -79,6 +79,75 @@ export const usersRepo = {
     const userId = requirePositiveId(id, 'id');
     const result = db.prepare('DELETE FROM users WHERE id = ?').run(userId);
     return result.changes > 0;
+  },
+
+  setTelegramLinkToken(db, id, linkToken) {
+    const userId = requirePositiveId(id, 'id');
+    const cleanToken = requireNonEmptyString(linkToken, 'linkToken');
+    const result = db
+      .prepare(`
+        UPDATE users
+        SET telegram_link_token = ?,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `)
+      .run(cleanToken, userId);
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findById(db, userId);
+  },
+
+  findByTelegramLinkToken(db, linkToken) {
+    if (typeof linkToken !== 'string' || linkToken.trim() === '') {
+      return null;
+    }
+    return db.prepare('SELECT * FROM users WHERE telegram_link_token = ?').get(linkToken.trim()) || null;
+  },
+
+  consumeTelegramLinkToken(db, linkToken, chatId) {
+    if (typeof linkToken !== 'string' || linkToken.trim() === '') {
+      return null;
+    }
+    const cleanToken = linkToken.trim();
+    const cleanChatId = requireNonEmptyString(String(chatId), 'chatId');
+    const user = this.findByTelegramLinkToken(db, cleanToken);
+    if (!user) {
+      return null;
+    }
+
+    const result = db
+      .prepare(`
+        UPDATE users
+        SET telegram_chat_id = ?,
+            telegram_link_token = NULL,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+          AND telegram_link_token = ?
+      `)
+      .run(cleanChatId, user.id, cleanToken);
+
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findById(db, user.id);
+  },
+
+  unlinkTelegramChat(db, id) {
+    const userId = requirePositiveId(id, 'id');
+    const result = db
+      .prepare(`
+        UPDATE users
+        SET telegram_chat_id = NULL,
+            telegram_link_token = NULL,
+            updated_at = CURRENT_TIMESTAMP
+        WHERE id = ?
+      `)
+      .run(userId);
+    if (result.changes === 0) {
+      return null;
+    }
+    return this.findById(db, userId);
   }
 };
 

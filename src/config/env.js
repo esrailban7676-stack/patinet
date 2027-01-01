@@ -63,6 +63,13 @@ export function loadConfig(env = process.env) {
   const maxUploadSizeMb = parsePositiveInt(env.MAX_UPLOAD_SIZE_MB, 'MAX_UPLOAD_SIZE_MB', 5);
   const locationRetentionDays = parsePositiveInt(env.LOCATION_RETENTION_DAYS, 'LOCATION_RETENTION_DAYS', 30);
   const scanLogRetentionDays = parsePositiveInt(env.SCAN_LOG_RETENTION_DAYS, 'SCAN_LOG_RETENTION_DAYS', 90);
+  const telegramTimeoutMs = parsePositiveInt(env.TELEGRAM_TIMEOUT_MS, 'TELEGRAM_TIMEOUT_MS', 4000);
+  const telegramApiBaseUrl = (env.TELEGRAM_API_BASE_URL || 'https://api.telegram.org').trim().replace(/\/+$/, '');
+  const rawTelegramBotUsername = (env.TELEGRAM_BOT_USERNAME || '').trim().replace(/^@/, '');
+  const telegramBotUsername = rawTelegramBotUsername === 'your_bot_username' ? '' : rawTelegramBotUsername;
+  const rawTelegramBotToken = (env.TELEGRAM_BOT_TOKEN || '').trim();
+  const telegramBotToken = rawTelegramBotToken === 'your_telegram_bot_token_here' ? '' : rawTelegramBotToken;
+  const telegramWebhookSecret = (env.TELEGRAM_WEBHOOK_SECRET || '').trim();
 
   return Object.freeze({
     nodeEnv,
@@ -74,7 +81,10 @@ export function loadConfig(env = process.env) {
     maxUploadSizeMb,
     locationRetentionDays,
     scanLogRetentionDays,
-    telegramBotToken: (env.TELEGRAM_BOT_TOKEN || '').trim(),
-    telegramBotUsername: (env.TELEGRAM_BOT_USERNAME || '').trim()
+    telegramBotToken,
+    telegramBotUsername,
+    telegramApiBaseUrl,
+    telegramWebhookSecret,
+    telegramTimeoutMs
   });
 }

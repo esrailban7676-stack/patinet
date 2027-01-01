@@ -21,12 +21,12 @@ QR kod okutulduğunda ve konum paylaşıldığında hayvan sahibine Telegram Bot
 - Konum paylaşıldığında OpenStreetMap/harita bağlantısını bildirime eklemek
 
 ## 5. TODO Listesi
-- [ ] Telegram Bot API `sendMessage` servisini zaman aşımı (timeout) ve hata yakalama ile yaz
-- [ ] Kullanıcı-Telegram eşleştirme akışını (`telegram_link_token` -> `telegram_chat_id`) uygula
-- [ ] QR tarama anında hayvan adı ve tarama zamanını içeren asenkron bildirimi bağla
-- [ ] Kayıp modu ve konum paylaşımı için ayrı, net bildirim şablonları hazırla
-- [ ] Telegram API erişilemez olduğunda uygulamanın hata vermeden devam ettiğini test et
-- [ ] Bot tokenının istemciye ve loglara sızmadığını doğrula
+- [x] Telegram Bot API `sendMessage` servisini zaman aşımı (timeout) ve hata yakalama ile yaz
+- [x] Kullanıcı-Telegram eşleştirme akışını (`telegram_link_token` -> `telegram_chat_id`) uygula
+- [x] QR tarama anında hayvan adı ve tarama zamanını içeren asenkron bildirimi bağla
+- [x] Kayıp modu ve konum paylaşımı için ayrı, net bildirim şablonları hazırla
+- [x] Telegram API erişilemez olduğunda uygulamanın hata vermeden devam ettiğini test et
+- [x] Bot tokenının istemciye ve loglara sızmadığını doğrula
 
 ## 6. Tamamlanma Kriterleri
 - Bağlı kullanıcıya QR taraması sonrası Telegram bildirimi ulaşmalıdır.
@@ -46,3 +46,11 @@ QR kod okutulduğunda ve konum paylaşıldığında hayvan sahibine Telegram Bot
 
 ## 10. Faz Çıktısı
 Hata toleranslı, asenkron ve güvenli Telegram bildirim sistemi.
+
+## 11. Uygulama Notları ve Test Sonuçları
+- **Teknik Kararlar:**
+  - Sıfır ek npm bağımlılığı ile Node.js yerleşik `fetch` ve `AbortController` (`TELEGRAM_TIMEOUT_MS`, varsayılan 4000 ms) kullanıldı.
+  - QR tarama (`GET /p/:qrToken`) ve konum paylaşımı (`POST /p/:qrToken/location`) bildirimleri `setImmediate` ile tamamen asenkron tetiklenir; Telegram kesintisi veya gecikmesi HTTP yanıtlarını bloklamaz.
+  - Hesap eşleştirme 128-bit tek kullanımlık `telegram_link_token` (`/start <kod>`) ile yapılır; hem üretim webhook (`POST /api/telegram/webhook`, opsiyonel `X-Telegram-Bot-Api-Secret-Token` zaman-sabitli doğrulaması) hem yerel ortamlar için isteğe bağlı kontrol (`POST /api/profile/telegram/sync`) desteklenir.
+  - Tüm kullanıcı girdileri Telegram HTML için kaçışlanır (`escapeTelegramHtml`) ve log/hata çıktıları `redactTelegramToken` ile temizlenir.
+- **Test Sonuçları:** `npm test` ile 8 test paketinde **37/37 test** (FAZ 9 `tests/telegram.test.js` + FAZ 2–8 regresyon) hatasız geçmiştir.

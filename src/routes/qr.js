@@ -8,6 +8,7 @@ import {
   regenerateQrForPet,
   toggleQrActive
 } from '../services/qr.js';
+import { notifyOwnerOnQrScan } from '../services/telegram.js';
 import { readRequestBody, sendHtml, sendJson } from '../utils/http.js';
 import { renderPetErrorPage } from '../views/petPages.js';
 import { renderInvalidQrPage, renderPublicPetProfilePage, renderQrPrintPage } from '../views/qrPages.js';
@@ -26,7 +27,7 @@ function parseActiveFlag(value, fallback = true) {
 /**
  * Herkese açık QR profili, QR indirme/yazdırma ve QR yönetim rotalarını işler.
  */
-export async function handleQrRoutes(req, res, url, { db, config }) {
+export async function handleQrRoutes(req, res, url, { db, config, telegramClient = null }) {
   const { pathname } = url;
   const method = req.method;
 
@@ -64,6 +65,9 @@ export async function handleQrRoutes(req, res, url, { db, config }) {
       petId: pet.id,
       qrCodeId: qrCode.id
     });
+
+    // Asenkron bildirim: Telegram hatası veya gecikmesi QR profilini kesinlikle bloklamaz
+    notifyOwnerOnQrScan({ config, pet, owner, scanLog, telegramClient });
 
     sendHtml(
       res,

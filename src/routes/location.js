@@ -1,4 +1,4 @@
-import { petsRepo, qrCodesRepo, scanLogsRepo } from '../db/index.js';
+import { petsRepo, qrCodesRepo, scanLogsRepo, usersRepo } from '../db/index.js';
 import { requireAuth, requirePetOwner } from '../middleware/auth.js';
 import { getClientIp } from '../middleware/rateLimit.js';
 import {
@@ -7,13 +7,19 @@ import {
   formatOwnerLocationRecord,
   validateLocationInput
 } from '../services/location.js';
+import { notifyOwnerOnLocationShare } from '../services/telegram.js';
 import { readRequestBody, sendHtml, sendJson } from '../utils/http.js';
 import { renderOwnerMapPage } from '../views/mapPages.js';
 
 /**
  * Konum paylaşımı (POST /p/:qrToken/location) ve korumalı sahip harita rotalarını işler.
  */
-export async function handleLocationRoutes(req, res, url, { db, config, locationRateLimiter }) {
+export async function handleLocationRoutes(
+  req,
+  res,
+  url,
+  { db, config, locationRateLimiter, telegramClient = null }
+) {
   const { pathname } = url;
   const method = req.method;
 
@@ -82,6 +88,10 @@ export async function handleLocationRoutes(req, res, url, { db, config, location
       accuracyMeters: validated.accuracyMeters,
       finderNote: validated.finderNote
     });
+
+    // Asenkron konum bildirimi: Telegram gecikmesi veya hatası yanıtı engellemez
+    const owner = usersRepo.findById(db, pet.user_id);
+    notifyOwnerOnLocationShare({ config, pet, owner, scanLog: saved, telegramClient });
 
     const accuracy = classifyLocationAccuracy(saved.accuracy_meters);
     sendJson(res, 201, {

@@ -16,6 +16,7 @@ import {
   resolveAuth
 } from '../middleware/auth.js';
 import { getClientIp } from '../middleware/rateLimit.js';
+import { isTelegramConfigured } from '../services/telegram.js';
 import { readRequestBody, sendHtml, sendJson } from '../utils/http.js';
 import { renderLoginPage, renderProfilePage, renderRegisterPage } from '../views/authPages.js';
 
@@ -84,7 +85,20 @@ export async function handleAuthAndProfileRoutes(req, res, url, { db, config, au
   if (method === 'GET' && pathname === '/profile') {
     const auth = requireAuth(req, res, db, config, { redirectOnHtml: true });
     if (!auth) return true;
-    sendHtml(res, 200, renderProfilePage({ user: auth.user, csrfToken: auth.session.csrf_token }));
+    res.setHeader('Cache-Control', 'no-store');
+    sendHtml(
+      res,
+      200,
+      renderProfilePage({
+        user: auth.user,
+        csrfToken: auth.session.csrf_token,
+        telegram: {
+          configured: isTelegramConfigured(config),
+          botUsername: config.telegramBotUsername || '',
+          connected: Boolean(auth.user.telegramConnected)
+        }
+      })
+    );
     return true;
   }
 
