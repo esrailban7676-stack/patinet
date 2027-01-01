@@ -33,7 +33,7 @@ Mevcut çalışma ortamında (`c:\Users\esrai\OneDrive\Desktop\patinet`) yapıla
 | **Şablonlama / Arayüz** | HTML5, CSS3, Vanilla JavaScript | Sıfır derleme karmaşıklığı, hızlı mobil yükleme, düşük bakım maliyeti | Aktif (FAZ 4–10) |
 | **Harita** | `leaflet` (`^1.9.4`) + OpenStreetMap | Ücretsiz, API anahtarı gerektirmeyen açık harita çözümü; Leaflet varlıkları yerel (`/vendor/leaflet/*`) sunulur | Aktif (FAZ 8) |
 | **QR Kod Üretimi** | `qrcode` (`^1.5.4`) | PNG/SVG/DataURL çıktısı ile hem web hem PDF/yazdırma desteği | Aktif (FAZ 6) |
-| **PDF Afiş Üretimi** | `pdfkit` (veya tarayıcı uyumlu hafif PDF kütüphanesi) | Sunucu tarafında Türkçe karakter (UTF-8 / uygun font) destekli A4 PDF üretimi | Planlanan (FAZ 11) |
+| **PDF Afiş Üretimi** | `pdfkit` (`^0.22.0`) + gömülü `Noto Sans` (`.ttf`, OFL) | Sunucu tarafında Türkçe karakter (`ÇĞİÖŞÜçğıöşü`, UTF-8) destekli, yazdırmaya hazır A4 PDF üretimi | Aktif (FAZ 11) |
 | **Bildirim** | Telegram Bot API (Node yerleşik `fetch` + `AbortController`) | Ek SDK bağımlılığı olmadan asenkron, zaman aşımlı ve hata izolasyonlu HTTPS çağrısı | Aktif (FAZ 9) |
 | **Geliştirme Ortamı** | Antigravity IDE, GitHub | AI destekli geliştirme ve sürüm kontrolü | Aktif |
 

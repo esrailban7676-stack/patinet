@@ -86,6 +86,7 @@ export function renderDashboardPage({ user, csrfToken, pets = [] }) {
             <div class="pet-card-actions">
               <a href="/pets/${pet.id}" class="btn btn-secondary btn-sm">Detay</a>
               <a href="/pets/${pet.id}/edit" class="btn btn-secondary btn-sm">Düzenle</a>
+              <a href="/pets/${pet.id}/poster.pdf" class="btn ${isLost ? 'btn-emergency-outline' : 'btn-secondary'} btn-sm">📄 Kayıp Afişi İndir (PDF)</a>
               <button type="button" class="btn btn-danger btn-sm js-delete-pet" data-pet-id="${pet.id}" data-pet-name="${escapeHtml(pet.name)}">Sil</button>
             </div>
           </article>
@@ -280,6 +281,7 @@ export function renderPetDetailPage({
                 <button type="submit" class="btn btn-emergency">🚨 Tek Tuşla Kayıp Moduna Al</button>
               `
           }
+          <a href="/pets/${pet.id}/poster.pdf" class="btn ${isLost ? 'btn-emergency-outline' : 'btn-secondary'}">📄 Kayıp Afişi İndir (PDF)</a>
         </div>
       </form>
     </section>
@@ -616,6 +618,7 @@ export function renderPetDetailPage({
           </div>
           <div class="pet-detail-actions">
             <a href="/pets/${pet.id}/edit" class="btn btn-primary">Düzenle</a>
+            <a href="/pets/${pet.id}/poster.pdf" class="btn ${isLost ? 'btn-emergency' : 'btn-secondary'}">📄 Kayıp Afişi İndir (PDF)</a>
             <button type="button" class="btn btn-danger js-delete-pet" data-pet-id="${pet.id}" data-pet-name="${escapeHtml(pet.name)}" data-redirect="/dashboard">Profili Sil</button>
             <a href="/dashboard" class="btn btn-secondary">Panele Dön</a>
           </div>

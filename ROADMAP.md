@@ -23,5 +23,5 @@ Bu belge, PatiNet projesinin 12 fazlı geliştirme planının genel özetini ve 
 | **FAZ 8** | Konum Tabanlı Bulma ve Harita | İsteğe bağlı Geolocation izni, Leaflet/OSM harita ve konum gizliliği | [x] | [FAZ-8.md](phases/FAZ-8.md) |
 | **FAZ 9** | Telegram Bot ve Bildirim | Tarama ve konum bildirimlerinin asenkron ve güvenli iletimi | [x] | [FAZ-9.md](phases/FAZ-9.md) |
 | **FAZ 10** | Acil Durum Kişileri ve İletişim | Veteriner ve acil durum kişileri, gizlilik kontrollü iletişim seçenekleri | [x] | [FAZ-10.md](phases/FAZ-10.md) |
-| **FAZ 11** | Kayıp Hayvan Afişi ve PDF | Türkçe karakter destekli, yazdırılabilir A4 kayıp hayvan afişi | [ ] | [FAZ-11.md](phases/FAZ-11.md) |
+| **FAZ 11** | Kayıp Hayvan Afişi ve PDF | Türkçe karakter destekli, yazdırılabilir A4 kayıp hayvan afişi | [x] | [FAZ-11.md](phases/FAZ-11.md) |
 | **FAZ 12** | Test, Optimizasyon ve Yayına Alma | Uçtan uca testler, güvenlik/performans denetimi ve üretim dağıtımı | [ ] | [FAZ-12.md](phases/FAZ-12.md) |

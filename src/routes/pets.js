@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises';
-import { emergencyContactsRepo, petsRepo, scanLogsRepo } from '../db/index.js';
+import { emergencyContactsRepo, petsRepo, scanLogsRepo, usersRepo } from '../db/index.js';
 import { requireAuth, requireCsrf, requirePetOwner } from '../middleware/auth.js';
 import { serializeOwnerContact } from '../services/contacts.js';
 import { PetValidationError, validatePetInput, validatePetStatusInput } from '../services/pets.js';
+import { buildPosterContentDisposition, generateLostPetPosterPdfBuffer } from '../services/poster.js';
 import { buildPublicQrUrl, ensureQrForPet } from '../services/qr.js';
 import {
   UploadError,
@@ -173,6 +174,44 @@ export async function handlePetRoutes(req, res, url, { db, config }) {
         maxUploadSizeMb: config.maxUploadSizeMb
       })
     );
+    return true;
+  }
+
+  // A4 Kayıp Hayvan Afişi (PDF) İndirme: GET /pets/:id/poster.pdf (ve /api/pets/:id/poster.pdf)
+  const posterMatch = pathname.match(/^\/(?:api\/)?pets\/([^/]+)\/poster\.pdf$/);
+  if (method === 'GET' && posterMatch) {
+    const auth = requireAuth(req, res, db, config);
+    if (!auth) return true;
+
+    const pet = requirePetOwner(res, db, auth.user, posterMatch[1]);
+    if (!pet) return true;
+
+    const qrCode = ensureQrForPet(db, pet.id);
+    const publicUrl = buildPublicQrUrl(config.baseUrl, qrCode.qr_token);
+    const owner = usersRepo.findById(db, pet.user_id) || auth.user;
+    const publicContacts = emergencyContactsRepo.listPublicByPetId(db, pet.id);
+
+    const pdfBuffer = await generateLostPetPosterPdfBuffer({
+      pet,
+      owner,
+      contacts: publicContacts,
+      publicUrl,
+      config
+    });
+
+    let disposition = buildPosterContentDisposition(pet);
+    if (url.searchParams.get('inline') === '1') {
+      disposition = disposition.replace(/^attachment;/, 'inline;');
+    }
+
+    res.writeHead(200, {
+      'Content-Type': 'application/pdf',
+      'Content-Length': String(pdfBuffer.length),
+      'Content-Disposition': disposition,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff'
+    });
+    res.end(pdfBuffer);
     return true;
   }
 
